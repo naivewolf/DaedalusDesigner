@@ -1,0 +1,36 @@
+{
+  "name": "daedalusdesigner",
+  "productName": "DaedalusDesigner",
+  "version": "0.2.0",
+  "description": "다이달로스 - Visio(.vsdx) 형식으로 저장하는 IT 설계 편집기",
+  "main": "app/main.js",
+  "private": true,
+  "license": "Apache-2.0",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "start": "node scripts/run.mjs",
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/build.mjs",
+    "build:debug": "node scripts/build.mjs --debug",
+    "test": "node test/run.mjs",
+    "dist": "node scripts/dist.mjs",
+    "docs": "node scripts/docs.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
+    "fflate": "0.8.4",
+    "playwright-core": "1.66.1",
+    "typescript": "7.1.2"
+  },
+  "author": "DaedalusDesigner",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "allowScripts": {
+    "esbuild": false,
+    "electron-winstaller": false
+  }
+}

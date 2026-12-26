@@ -1,0 +1,59 @@
+{
+  // 메뉴: 터미널 > 작업 실행. 셸을 거치지 않고 node를 바로 부르므로 PowerShell 설정과 관계없습니다.
+  "version": "2.0.0",
+  "presentation": { "reveal": "always", "panel": "dedicated", "clear": true, "showReuseMessage": false },
+  "tasks": [
+    {
+      "label": "1. 부품 내려받기 (npm ci)",
+      "detail": "처음 한 번. 인터넷이 필요합니다.",
+      "type": "shell", "command": "npm", "args": ["ci"],
+      "windows": { "command": "npm.cmd", "options": { "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] } } },
+      "problemMatcher": []
+    },
+    {
+      "label": "2. 처음 준비 (부품, Electron, 빌드)",
+      "detail": "1번을 실행한 뒤 Electron을 받고 빌드합니다. 처음에는 이것만 실행하면 됩니다.",
+      "type": "process", "command": "node", "args": ["scripts/setup.mjs"],
+      "dependsOn": "1. 부품 내려받기 (npm ci)", "problemMatcher": []
+    },
+    {
+      "label": "3. 실행",
+      "detail": "디버깅 없이 프로그램을 켭니다.",
+      "type": "process", "command": "node", "args": ["scripts/run.mjs"], "problemMatcher": []
+    },
+    {
+      "label": "4. 타입 검사",
+      "detail": "TypeScript 오류를 문제 창에 보여 줍니다.",
+      "type": "process", "command": "node", "args": ["node_modules/typescript/bin/tsc", "--noEmit", "--pretty", "false"], "problemMatcher": ["$tsc"]
+    },
+    {
+      "label": "5. 전체 시험",
+      "detail": "빌드한 뒤 창을 여러 번 띄워 시험합니다. 끝날 때까지 마우스와 키보드를 쓰지 마세요.",
+      "type": "process", "command": "node", "args": ["test/run.mjs"], "group": { "kind": "test", "isDefault": true }, "problemMatcher": []
+    },
+    {
+      "label": "6. 설치 파일 만들기",
+      "detail": "dist 폴더에 설치 파일과 압축본을 만듭니다. 처음에는 인터넷이 필요합니다.",
+      "type": "process", "command": "node", "args": ["scripts/dist.mjs"], "problemMatcher": []
+    },
+    {
+      "label": "7. 설명서 PDF 만들기",
+      "detail": "docs 폴더의 HTML을 PDF로 바꿉니다.",
+      "type": "process", "command": "node", "args": ["scripts/docs.mjs"], "problemMatcher": []
+    },
+    {
+      "label": "빌드 (디버깅용)",
+      "detail": "F5가 자동으로 부릅니다. Ctrl+Shift+B로도 됩니다.",
+      "type": "process", "command": "node", "args": ["scripts/build.mjs", "--debug"], "group": { "kind": "build", "isDefault": true },
+      "presentation": { "reveal": "silent", "panel": "shared" },
+      "problemMatcher": {
+        "owner": "esbuild", "source": "esbuild", "severity": "error", "fileLocation": ["relative", "${workspaceFolder}"],
+        "pattern": [
+          { "regexp": "^.*\\[(ERROR|WARNING)\\]\\s+(.+)$", "severity": 1, "message": 2 },
+          { "regexp": "^\\s*$" },
+          { "regexp": "^\\s+(\\S.*):(\\d+):(\\d+):$", "file": 1, "line": 2, "column": 3 }
+        ]
+      }
+    }
+  ]
+}

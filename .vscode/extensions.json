@@ -1,0 +1,4 @@
+{
+  // 꼭 필요한 확장은 없습니다. 아래는 있으면 편한 것입니다.
+  "recommendations": ["ms-ceintl.vscode-language-pack-ko", "anthropic.claude-code"]
+}

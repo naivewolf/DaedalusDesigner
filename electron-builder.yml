@@ -1,0 +1,29 @@
+# Windows용 설치 파일과 압축본을 만든다: npm run dist
+appId: kr.daedalusdesigner.editor
+productName: 다이달로스
+executableName: DaedalusDesigner
+copyright: Apache License 2.0
+artifactName: DaedalusDesigner-${version}-win-x64.${ext}
+electronLanguages: [ko, en-US]
+directories: { output: dist, buildResources: assets }
+files: [ 'app/**', 'package.json', '!app/.vendor-stamp', '!app/*.map', '!node_modules/**' ]
+extraResources: [ { from: resources/docs, to: docs } ]
+asar: true
+beforeBuild: scripts/before-build.cjs
+publish: null
+fileAssociations:
+  - { ext: drawio, name: DaedalusDesigner.drawio, description: draw.io 도면, role: Editor }
+win:
+  target: [ { target: nsis, arch: x64 }, { target: zip, arch: x64 } ]
+  icon: assets/icon.ico
+nsis:
+  artifactName: DaedalusDesigner-${version}-win-x64-setup.${ext}
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: 다이달로스
+  installerLanguages: [ko_KR]
+  language: '1042'
+  differentialPackage: false

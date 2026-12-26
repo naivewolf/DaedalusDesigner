@@ -1,0 +1,43 @@
+{
+  // F5: 디버깅용으로 빌드하고, 창(화면 코드)과 바탕 프로그램(파일·창 코드)을 함께 디버깅합니다.
+  "version": "0.2.0",
+  "compounds": [
+    {
+      "name": "다이달로스 실행",
+      "configurations": ["바탕 프로그램 (src/main)", "화면 (src/renderer)"],
+      "preLaunchTask": "빌드 (디버깅용)",
+      "stopAll": true,
+      "presentation": { "group": "1", "order": 1 }
+    }
+  ],
+  "configurations": [
+    {
+      "name": "바탕 프로그램 (src/main)",
+      "type": "node", "request": "launch", "cwd": "${workspaceFolder}",
+      "runtimeExecutable": "${workspaceFolder}/node_modules/electron/dist/electron",
+      "windows": { "runtimeExecutable": "${workspaceFolder}/node_modules/electron/dist/electron.exe" },
+      // 설치한 다이달로스와 부딪히지 않게 설정 폴더를 따로 씁니다.
+      "runtimeArgs": ["--remote-debugging-port=9322", "--user-data-dir=${workspaceFolder}/.dev-data"],
+      "args": ["."],
+      "env": { "ELECTRON_RUN_AS_NODE": null },
+      "sourceMaps": true, "outFiles": ["${workspaceFolder}/app/*.js"], "outputCapture": "std",
+      "skipFiles": ["<node_internals>/**"],
+      "presentation": { "hidden": true }
+    },
+    {
+      "name": "화면 (src/renderer)",
+      "type": "chrome", "request": "attach", "port": 9322, "timeout": 30000,
+      "urlFilter": "app://daedalus/*", "webRoot": "${workspaceFolder}/app/webapp", "sourceMaps": true,
+      "skipFiles": ["**/js/app.min.js", "**/js/extensions.min.js", "**/mxgraph/**"],
+      "presentation": { "hidden": true }
+    },
+    {
+      "name": "지금 연 시험 파일 (test/*.mjs)",
+      "type": "node", "request": "launch", "program": "${file}", "cwd": "${workspaceFolder}",
+      "preLaunchTask": "빌드 (디버깅용)",
+      "env": { "ELECTRON_RUN_AS_NODE": null },
+      "outputCapture": "std", "skipFiles": ["<node_internals>/**"],
+      "presentation": { "group": "2", "order": 1 }
+    }
+  ]
+}

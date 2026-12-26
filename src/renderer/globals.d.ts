@@ -1,0 +1,73 @@
+// draw.io / mxGraph가 전역으로 내놓는 것들(형식 정의가 없는 외부 코드).
+declare const App: any;
+declare const Editor: any;
+declare const EditorUi: any;
+declare const Graph: any;
+declare const Sidebar: any;
+declare const Menus: any;
+declare const LocalFile: any;
+declare const LibavoidRouting: any;
+declare const mxAbstractCanvas2D: any;
+declare const mxCell: any;
+declare const mxCellOverlay: any;
+declare const mxImage: any;
+declare const mxMermaidToDrawio: any;
+declare const mxCodec: any;
+declare const mxConstants: any;
+declare const mxEdgeHandler: any;
+declare const mxEvent: any;
+declare const mxEventObject: any;
+declare const mxWindow: any;
+declare const SelectPage: any;
+declare const mxGeometry: any;
+declare const mxPoint: any;
+declare const mxRectangle: any;
+declare const mxRectangleShape: any;
+declare const mxSwimlane: any;
+declare const BaseFormatPanel: any;
+declare const StyleFormatPanel: any;
+declare const TextFormatPanel: any;
+declare const mxText: any;
+declare const mxLabel: any;
+declare const DiagramFormatPanel: any;
+declare const mxGraphHandler: any;
+declare const mxGuide: any;
+declare const mxSvgCanvas2D: any;
+declare const mxCellRenderer: any;
+declare const mxCellEditor: any;
+declare const ArrangePanel: any;
+declare const mxResources: any;
+declare const mxSettings: any;
+declare const mxShape: any;
+declare const mxStencil: any;
+declare const mxStyleChange: any;
+declare const mxStencilRegistry: any;
+declare const mxUndoManager: any;
+declare const mxUtils: any;
+declare const mxClient: any;
+declare const DrawioFile: any;
+declare const Menu: any;
+declare const mxPopupMenu: any;
+
+interface OpenResult { path: string; name: string; data: Uint8Array }
+interface PrintPage { svg: string; width: number; height: number }
+interface DaedalusHost {
+  open(): Promise<OpenResult | null>;
+  openPath(p: string): Promise<OpenResult>;
+  save(path: string, data: Uint8Array): Promise<boolean>;
+  saveDialog(name: string, kind: 'vsdx' | 'drawio' | 'png' | 'svg' | 'pdf' | 'pptx'): Promise<{ path: string; name: string } | null>;
+  recent(): Promise<string[]>;
+  initialFile(): Promise<OpenResult | null>;
+  newWindow(): Promise<void>;
+  print(pages: PrintPage[], toPath: string | null): Promise<boolean>;
+  setState(s: { path: string | null; modified: boolean; title: string }): void;
+  writeRecovery(s: unknown): Promise<void>;
+  readRecovery(): Promise<{ time: number; data: any } | null>;
+  clearRecovery(): Promise<void>;
+  closeNow(): void;
+  info(): Promise<{ version: string; electron: string; chrome: string; blocked: string[] }>;
+  showDocs(name: 'manual' | 'licenses'): Promise<boolean>;
+  pathForFile(f: File): string;
+  onCloseRequest(cb: () => void): void;
+}
+declare const daedalusHost: DaedalusHost;

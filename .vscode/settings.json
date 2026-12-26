@@ -1,0 +1,17 @@
+{
+  "files.encoding": "utf8",
+  "files.eol": "\n",
+  "editor.tabSize": 2,
+  "editor.insertSpaces": true,
+  "editor.wordWrap": "on",
+  "editor.formatOnSave": false,
+  // PowerShell이 npm을 막는 PC가 많아 명령 프롬프트를 기본 터미널로 씁니다.
+  "terminal.integrated.defaultProfile.windows": "Command Prompt",
+  // F5와 작업이 이 프로젝트의 명령만 쓰게 합니다.
+  "npm.autoDetect": "off",
+  "typescript.tsc.autoDetect": "off",
+  // draw.io 원본과 만들어진 파일은 검색과 감시에서 뺍니다.
+  "search.exclude": { "vendor": true, "app": true, "dist": true, ".cache": true, ".dev-data": true, "package-lock.json": true },
+  "files.watcherExclude": { "**/vendor/**": true, "**/app/**": true, "**/dist/**": true, "**/.cache/**": true, "**/.dev-data/**": true, "**/node_modules/**": true },
+  "files.exclude": { ".cache": true, ".dev-data": true }
+}

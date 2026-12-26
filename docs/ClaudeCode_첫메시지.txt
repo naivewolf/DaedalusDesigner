@@ -1,0 +1,28 @@
+이 폴더는 "다이달로스"라는 Windows용 IT 설계 편집기의 소스야. Electron과 TypeScript로 만들었고,
+draw.io 33.0.9 편집기 위에 Visio(.vsdx) 저장과 열기, IT 도형, 양식을 얹었어. 인터넷 없는 PC에서 써.
+
+먼저 아래를 읽고, 고칠 계획을 짧게 말한 다음 시작해 줘.
+1. package.json, .vscode/tasks.json, scripts/env.mjs : 실행, 시험, 빌드 방법
+2. src/vsdx/model.ts, src/vsdx/writer.ts, src/renderer/collect.ts : .vsdx 저장
+3. src/renderer/importer.ts : .vsdx 열기
+4. src/it/stencils.ts, src/it/library.ts, src/it/templates.ts : 도형과 양식
+5. src/main/main.ts, src/main/preload.ts : 창, 파일, 외부 통신 차단
+
+지킬 것:
+- vendor/drawio-webapp 은 고치지 마. 바꿀 것은 src/renderer 에서 바꿔.
+- .vsdx 안에 넣는 표시 이름(dd로 시작)과 도형 이름(daedalus.*)은 바꾸지 마.
+  옛 0.1.0 파일의 이름(doan)을 읽는 부분도 지우지 마.
+- 실행 중에 인터넷에 접속하는 기능을 넣지 마. 새 부품(npm 패키지)은 먼저 물어보고 넣어.
+- 화면에 나오는 글은 한국어 높임말로 써.
+- 문서는 md로 만들지 마. docs 폴더의 HTML을 고치고 npm run docs 로 PDF를 만들어.
+- 고친 뒤에는 npm run typecheck 와 npm test 를 돌리고 결과를 그대로 알려 줘.
+- 명령은 명령 프롬프트 기준이야. PowerShell이면 npm 대신 npm.cmd 를 써.
+
+아직 확인하지 못한 것:
+- 실제 Windows PC에서 실행, 인쇄, 설치가 잘 되는지
+- 실제 Microsoft Visio에서 저장한 파일이 열리는지. 나는 Visio가 없어.
+  지금까지는 Microsoft 공개 형식 문서(MS-VSDX)의 규칙으로만 검사했어.
+- .vsd(옛 형식) 열기
+확인하지 못한 것을 확인했다고 말하지 말고, 추측이면 추측이라고 말해 줘.
+
+이번에 할 일: 

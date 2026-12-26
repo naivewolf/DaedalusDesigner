@@ -1,0 +1,27 @@
+다이달로스(DaedalusDesigner) 0.2.0 - 포함된 오픈소스와 라이선스
+
+다이달로스의 자체 코드는 Apache License 2.0으로 제공합니다(drawio-LICENSE.txt와 같은 문서).
+
+1. draw.io 편집기 (github.com/jgraph/drawio, 버전 33.0.9, 커밋 cdf72adc)
+   Apache License 2.0: drawio-LICENSE.txt
+   바꾼 점: 편집기 파일은 고치지 않았고, 온라인 기능과 일부 도형 묶음을 뺀 채
+   화면을 띄운 뒤 다이달로스의 코드(daedalus.js)로 메뉴, 저장, 열기, 도형 목록을 바꿨습니다.
+   다이달로스는 draw.io의 제품이 아니며 draw.io의 보증이나 후원을 받지 않습니다.
+
+2. draw.io의 아이콘과 도형 묶음
+   drawio-shapes-LICENSE.txt: Atlassian 제품이나 그 마켓플레이스에 넣는 용도로는 쓸 수 없습니다.
+   이 도형으로 그린 도면 파일에는 이 제한이 없습니다.
+
+3. Electron 45.8.2, Chromium
+   LICENSE.electron.txt, LICENSES.chromium.html
+
+4. draw.io 안에 들어 있는 자바스크립트 라이브러리
+   DOMPurify (Apache 2.0 / MPL 2.0), pako (MIT, Zlib), Rough.js (MIT), spin.js (MIT), JSZip (MIT 또는 GPLv3 중 MIT 선택),
+   perfect-freehand (MIT), Mermaid (MIT), dagre (MIT), elkjs / Eclipse Layout Kernel (EPL 2.0, 소스: github.com/kieler/elkjs),
+   libavoid-js (LGPL 2.1, 원본: Adaptagrams의 libavoid, www.adaptagrams.org), Bridge.NET (Apache 2.0, github.com/bridgedotnet/Bridge)
+   본문은 이 폴더의 같은 이름 파일에 있습니다. 본문 파일은 각 라이브러리의 공개 배포판에서 가져온 것이라
+   draw.io에 들어간 판과 버전이 다를 수 있습니다.
+
+5. fflate (MIT): .vsdx 파일을 묶는 데 씁니다. fflate-LICENSE.txt
+
+Microsoft, Visio는 Microsoft Corporation의 상표입니다. 다이달로스는 Microsoft와 관계가 없습니다.

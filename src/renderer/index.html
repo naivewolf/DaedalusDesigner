@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<title>다이달로스</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" type="text/css" href="styles/grapheditor.css">
+<script src="js/bootstrap.js"></script>
+<style>
+#geInfo { display:flex; align-items:center; justify-content:center; font:15px "Malgun Gothic",sans-serif; color:#555; }
+a[href*="github.com/jgraph"] { display:none !important; }
+
+/* 다이달로스 화면 디자인. draw.io의 색 변수만 바꾸고, 변수로 안 되는 곳만 따로 적는다. */
+:root {
+  --ge-panel-color:#ffffff; --toolbar-color:#ffffff; --workspace-color:#e8ecf2; --inactive-color:#f3f5f9; --active-color:#cfd8e5; --highlight-color:#edf2f9; --border-color:#e0e5ed; --text-color:#26323f;
+  --primary-color:#1f4e87; --primary-hover-color:#183e6c; --accent-color:#e6eef9; --accent-hover-color:#d9e6f6; --accent-text-color:#1f4e87; --dialog-color:#ffffff; --field-border-color:#cdd5e0; --scrollbar-color:#cdd5e0; --focus-color:#2f6fb3;
+  --dd-head:#14263d; --dd-gold:#d9a94a;
+}
+.geEditor, .geEditor button, .geEditor input, .geEditor select { font-family:"Segoe UI Variable","Segoe UI","Malgun Gothic",sans-serif; }
+.gePrimaryBtn { color:#fff !important; }
+.geEditor.geClassic > .geMenubarContainer { margin-top:0; height:64px; background:linear-gradient(100deg,#0f1d30,var(--dd-head) 55%,#1f3d63); border-bottom:none; box-sizing:border-box; }
+.geClassic .geMenubarContainer .geItem, .geClassic .geMenubarContainer .geFilename { color:#f2f5fa; }
+.geClassic .geMenubarContainer .geStatus, .geClassic .geMenubarContainer .geStatus * { color:#b9c6d8; }
+.geClassic .geMenubarContainer .geItem { border-radius:6px; }
+.geClassic .geMenubarContainer .geItem:hover { background:rgba(255,255,255,.14) !important; }
+.geEditor.geClassic > .geToolbarContainer { height:42px; border-top:none; border-bottom:2px solid var(--dd-gold); background:var(--dd-head); z-index:1; }
+.geEditor.geClassic:not(.geDarkMode) > .geToolbarContainer .geButton { filter:invert(1); }
+.geEditor.geClassic > .geToolbarContainer .geSeparator { background:rgba(255,255,255,.22); }
+.geClassic .geToolbar .geButton { border-radius:6px; }
+/* 도형 목록: 왼쪽 줄에서 묶음을 고르면 오른쪽에 그 묶음의 도형만 나온다. 도형 칸은 높이를 0으로 두어 묶음 이름의 간격을 벌리지 않게 한다. */
+.ddShapes { display:grid; grid-template-columns:104px minmax(0,1fr); align-content:start; }
+.ddShapes > * { grid-column:1 / -1; }
+.ddShapes > .geTitle { grid-column:1; }
+.ddShapes > .geTitle + div { grid-column:2; grid-row:3; height:0; }
+.geClassic .ddShapes > .geTitle { flex-wrap:wrap; height:auto; min-height:34px; margin:1px 0 1px 6px; padding:7px 6px 7px 10px; border-radius:6px; background-image:none !important; font-size:12px; line-height:1.35; cursor:pointer; }
+.ddShapes > .geTitle > .geTitleLabel { flex:1 0 100%; white-space:normal; word-break:keep-all; }
+.ddShapes > .geTitle > div { display:none; padding:4px 0 0; }
+.geClassic .ddShapes > .geTitle:has(> [aria-expanded=true]) { background-color:#dbe6f4; box-shadow:inset 3px 0 0 #1f4e87; font-weight:600; }
+/* 어두운 화면에서는 뒤집힌 뒤의 색이 남색 바탕과 금색 줄이 되게 적는다. */
+.geDarkMode.geClassic .ddShapes > .geTitle:has(> [aria-expanded=true]) { background-color:#d4c3ad; box-shadow:inset 3px 0 0 #2656b5; }
+.ddShapes > .geTitle:has(> [aria-expanded=true]) > div { display:flex; }
+.geClassic .ddShapes .geSidebar:not(.geSearchSidebar) { padding:1px 4px 8px 6px; }
+.geClassic .geSidebar .geItem { margin:1px; padding:1px; border:1px solid light-dark(var(--border-color),var(--dark-border-color)); border-radius:6px; background-color:light-dark(#f7f9fc,var(--dark-field-color)); opacity:1; }
+.geClassic .geSidebar .geItem:hover { border-color:var(--dd-gold); }
+.geClassic .geSearchSidebar { padding:8px 8px 4px; }
+.geClassic .geSearchSidebar input { border-radius:4px; }
+.geClassic .geSidebarContainer .geDropTarget { border:1px dashed light-dark(var(--field-border-color),var(--dark-field-border-color)); border-radius:6px; }
+.geClassic .geBackgroundPage { box-shadow:0 2px 14px rgba(20,38,61,.16) !important; }
+/* 페이지 탭: 아래쪽 줄 대신 도면 바로 위에 놓는다. */
+.geEditor.geClassic { grid-template-rows:min-content min-content min-content minmax(0,1fr) min-content; }
+.geEditor.geClassic > .geSidebarContainer:not(.geFormatContainer), .geEditor.geClassic > .geHsplit { grid-row:3 / span 2; }
+.geEditor.geClassic > .geDiagramContainer { grid-row:4; }
+.geEditor.geClassic > .geTabContainer { grid-column:3; grid-row:3; width:auto; min-width:0; height:36px; margin-left:-10px; padding:5px 8px 0; background:light-dark(#dbe2ec,var(--dark-highlight-color)); border-width:0 0 1px; }
+.geClassic .geTabScroller { order:1; margin:0; }
+.geClassic .geControlTab { order:2; flex-shrink:0; }
+.geClassic .gePageTab { margin-right:3px; border-radius:8px 8px 0 0; }
+.geClassic .gePageTab:not(:hover,.geActivePage) { background:light-dark(#eef2f7,var(--dark-highlight-color)); }
+.geClassic .gePageTab.geActivePage { background:light-dark(#fff,var(--dark-accent-color)); box-shadow:inset 0 3px 0 var(--dd-gold); font-weight:600; }
+html div.mxWindow { border-color:light-dark(var(--border-color),var(--dark-border-color)); }
+html div.mxWindow.ddSide { border-radius:0; border-width:0 0 0 1px; box-shadow:none; }
+.ddPanel { display:flex; flex-direction:column; height:100%; font-size:12px; color:light-dark(var(--text-color),var(--dark-text-color)); }
+.mxWindowPane .ddPanel > .geSidebarContainer.geFormatContainer { position:relative; flex:1; min-height:0; }
+.ddPanel .geFormatTitleContainer { gap:3px; margin:8px 10px; padding:3px; border-radius:8px; background:light-dark(#e3eaf4,var(--dark-field-color)); }
+.ddPanel .geFormatTitle { background:transparent; border:none; border-radius:6px; }
+.ddPanel .geFormatTitle.geActiveFormatTitle { background:var(--primary-color); color:#fff; }
+.ddPanel .geCollapsibleTitle { margin-right:8px; padding:5px 8px; border-radius:4px; background:light-dark(#eef2f8,var(--dark-field-color)); }
+.ddPanel .geFullWidthElement:not([style*="104px"]) { width:calc(100% - 8px) !important; }
+/* 이 글꼴은 글자 위 여백이 더 커서 글자가 1px쯤 처진다. 아래 여백으로 끌어올린다. */
+.ddPanel .geFormatContainer :is(input:not([type=checkbox],[type=radio],[type=color]), button, select) { padding-top:1px; padding-bottom:3px; }
+.ddPanel .geStyleButton { border-radius:6px !important; }
+.ddPanel .geStyleButton:hover, .ddPanel .geStyleButton:focus-visible { outline:2px solid light-dark(var(--focus-color),var(--dark-focus-color)); outline-offset:2px; }
+.ddRecent { display:flex; flex-wrap:wrap; align-items:center; gap:5px; padding:8px 12px; border-bottom:1px solid light-dark(var(--border-color),var(--dark-border-color)); }
+.ddRecentTitle { width:100%; font-weight:600; }
+.ddRecentEmpty { opacity:.7; }
+.ddChip { display:inline-flex; align-items:center; gap:4px; max-width:100%; padding:3px 9px; border:1px solid light-dark(var(--field-border-color),var(--dark-field-border-color)); border-radius:12px; background:light-dark(#f7f9fc,var(--dark-field-color)); color:inherit; font-size:12px; cursor:pointer; }
+.ddChip:hover:enabled { border-color:#2f6fb3; }
+.ddChip:disabled { opacity:.5; cursor:default; }
+.ddSwatch { width:12px; height:12px; border-radius:3px; border:1px solid rgba(0,0,0,.25); }
+.ddHelp { box-sizing:border-box; height:76px; overflow:auto; padding:9px 12px 9px 22px; line-height:1.45; white-space:normal; border-top:1px solid light-dark(var(--border-color),var(--dark-border-color)); background:light-dark(#f7f9fc,var(--dark-field-color)); }
+.ddHelpName { font-weight:600; }
+.ddRow { display:flex; align-items:center; gap:5px; margin-top:8px; }
+.ddRow > div { flex:1; }
+.ddRow button { margin:0; }
+.ddSize { align-items:center; gap:3px; margin-left:6px; height:36px; font-size:12px; color:light-dark(var(--text-color),var(--dark-text-color)); }
+.ddRow[hidden] { display:none; }
+.ddRow input[type=text], .ddRow select { position:static; width:130px; margin:0; box-sizing:border-box; text-align:left; }
+.ddRow input[type=color] { padding:1px 3px; }
+.ddRow input[type=checkbox] { width:auto; height:auto; }
+html .ddThrough, html .ddThrough * { pointer-events:none !important; }
+.ddSeq { grid-column:3; grid-row:3 / span 2; justify-self:start; z-index:1; display:flex; flex-direction:column; gap:8px; width:320px; min-width:220px; max-width:60%; min-height:0; margin-left:-10px; padding:10px; box-sizing:border-box; resize:horizontal; overflow:hidden; font-size:12px; color:light-dark(var(--text-color),var(--dark-text-color)); background:light-dark(#fff,var(--ge-dark-panel-color)); border-right:1px solid light-dark(var(--border-color),var(--dark-border-color)); }
+.ddSeq[hidden], .ddSeq [hidden] { display:none; }
+.ddSeqTop { display:flex; align-items:center; gap:6px; } .ddSeqTop b { flex:1; } .ddSeq button { margin:0; }
+.geEditor .ddSeqText { flex:1; min-height:60px; resize:none; box-sizing:border-box; padding:8px; white-space:pre; font:13px/1.5 Consolas,"Malgun Gothic",monospace; }
+.ddSeqNote { color:light-dark(#a33a00,#ffb38a); } .ddSeqNote:empty { display:none; }
+.ddSeqHelp { white-space:normal; outline:none; } .ddSeqHelp[open] { flex:1.5; min-height:0; overflow:auto; }
+.ddSeqHelp summary { position:sticky; top:0; padding:4px 0; cursor:pointer; font-weight:600; background:light-dark(#fff,var(--ge-dark-panel-color)); }
+.ddSeqHelp h4 { margin:14px 0 6px; font-size:13px; } .ddSeqHelp p { margin:4px 0; line-height:1.5; }
+.ddSeqHelp section { margin-bottom:8px; padding:8px; border:1px solid light-dark(var(--border-color),var(--dark-border-color)); border-radius:8px; }
+.ddSeqHelp p, .ddSeqHelp pre, .ddSeqHelp b { user-select:text; cursor:text; }
+.ddSeqHelp pre { margin:6px 0; padding:6px 8px; white-space:pre-wrap; overflow-wrap:anywhere; border-radius:6px; background:light-dark(#f3f5f9,var(--dark-field-color)); font:12px/1.5 Consolas,"Malgun Gothic",monospace; }
+.ddSeqHelp button { min-width:0; height:24px; padding:0 9px; font-size:12px; line-height:22px; }
+.ddStatus { grid-column:1 / -1; grid-row:5; display:flex; align-items:center; gap:24px; height:26px; padding:0 14px; box-sizing:border-box; overflow:hidden; white-space:nowrap; font-size:12px; color:light-dark(var(--text-color),var(--dark-text-color)); background:light-dark(#f7f9fc,var(--ge-dark-panel-color)); border-top:1px solid light-dark(var(--border-color),var(--dark-border-color)); }
+.ddStatus span:first-child { min-width:170px; }
+.ddFind { display:flex; flex-direction:column; gap:8px; height:100%; padding:10px; box-sizing:border-box; }
+.ddFind input[type=text] { flex:1; min-width:0; height:28px; padding:0 8px; box-sizing:border-box; } .geEditor .ddFind .geBtn, .ddFind .geBtn { min-width:0; margin:0; padding:0 10px; white-space:nowrap; }
+.ddFindNote { min-height:18px; } .ddFindList { flex:1; min-height:0; overflow:auto; border-top:1px solid light-dark(var(--border-color),var(--dark-border-color)); }
+.ddFindList button { all:unset; display:block; box-sizing:border-box; width:100%; padding:5px 6px; border-radius:5px; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ddFindList button:hover { background:light-dark(#eef3f9,#2c3440); } .ddFindList button.ddOn { background:light-dark(#d9e7f7,#34465c); } .ddFindList button:focus-visible { outline:2px solid #2f6fb3; outline-offset:-2px; }
+.ddFindList small { margin-left:8px; opacity:.65; } .ddFindList mark { background:#ffe08a; color:#222; }
+.ddSeqPic { padding:6px; border-radius:6px; background:#fff; color-scheme:light; }
+.ddGuides line { stroke:#0f8f7e; stroke-width:1; stroke-dasharray:6 4; pointer-events:none; }
+.ddSnap line { stroke:#e5484d; stroke-width:2; stroke-dasharray:6 3; shape-rendering:crispEdges; pointer-events:none; }
+.ddGuideV, .ddGuideV * { cursor:ew-resize !important; } .ddGuideH, .ddGuideH * { cursor:ns-resize !important; }
+.ddGuideTip { display:none; position:fixed; z-index:9999; padding:3px 8px; border-radius:4px; background:#1f2d3d; color:#fff; font-size:12px; pointer-events:none; }
+.ddHover foreignObject *, .ddHover text { color:var(--dd-hover-color) !important; fill:var(--dd-hover-color) !important; }
+.ddHover foreignObject > div > div > div { transform:scale(var(--dd-hover-scale)); transition:transform .12s; }
+.ddRow input, .ddSize input { width:50px; height:24px; box-sizing:border-box; border:1px solid light-dark(var(--field-border-color),var(--dark-field-border-color)); border-radius:6px; background:light-dark(#fff,var(--dark-field-color)); color:inherit; text-align:right; }
+</style>
+</head>
+<body class="geEditor geClassic">
+<div id="geInfo"><div id="geStatus">다이달로스를 여는 중입니다…</div></div>
+<script src="daedalus.js"></script>
+</body>
+</html>

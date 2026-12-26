@@ -1,0 +1,6 @@
+node_modules/
+app/
+dist/
+.cache/
+.dev-data/
+test-out/
