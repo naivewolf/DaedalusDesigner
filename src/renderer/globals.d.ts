@@ -55,7 +55,8 @@ interface DaedalusHost {
   open(): Promise<OpenResult | null>;
   openPath(p: string): Promise<OpenResult>;
   save(path: string, data: Uint8Array): Promise<boolean>;
-  saveDialog(name: string, kind: 'vsdx' | 'drawio' | 'png' | 'svg' | 'pdf' | 'pptx'): Promise<{ path: string; name: string } | null>;
+  saveDialog(name: string, kind: 'vsdx' | 'drawio' | 'png' | 'svg' | 'pdf' | 'pptx' | 'md'): Promise<{ path: string; name: string } | null>;
+  saveFolder(names: string[]): Promise<string[] | null>;
   recent(): Promise<string[]>;
   initialFile(): Promise<OpenResult | null>;
   newWindow(): Promise<void>;

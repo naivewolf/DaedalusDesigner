@@ -1,6 +1,6 @@
 // 중간 모델(VDoc)을 Visio 2013 이상이 읽는 .vsdx 파일로 쓴다.
 import { zipSync, strToU8, type Zippable } from 'fflate';
-import type { Cmd, Dash, End, Fill, Geo, Line, Para, Part, Run, Shadow, TextBlock, VConnector, VDoc, VNode, VPage, VShape } from './model.ts';
+import type { Cmd, Dash, End, Fill, Geo, Line, Para, Part, Prop, Run, Shadow, TextBlock, VConnector, VDoc, VNode, VPage, VShape } from './model.ts';
 import { appXml, CONNECTOR_MASTER, connectorMasterXml, contentTypes, coreXml, DEFAULT_FONT, documentXml, mastersXml, pageCells, REL, rels } from './parts.ts';
 import { attr, cell, esc, HEAD, NS, num } from './xml.ts';
 
@@ -195,17 +195,21 @@ function signature(n: VNode): Sig {
   return sig;
 }
 
+/** 도형이나 쪽에 적은 데이터를 Visio의 도형 데이터로 쓴다. */
+function propSection(props: Prop[]): string {
+  if (!props.length) return '';
+  return `<Section N='Property'>` + props.map((p, i) => `<Row N='Row_${i + 1}'>` + cell('Value', p.value, undefined, 'STR') + cell('Prompt', '') + cell('Label', p.name) +
+    cell('Format', '') + cell('SortKey', '') + cell('Type', '0') + cell('Invisible', '0') + cell('Verify', '0') + cell('DataLinked', '0') + cell('LangID', 'ko-KR') +
+    cell('Calendar', '0') + '</Row>').join('') + '</Section>';
+}
+
 function dataSections(n: VNode): string {
   let s = '';
   const users = Object.entries(n.user.ddStyle === undefined ? n.user : { ...n.user, ddSig: JSON.stringify(signature(n)) }).filter(([, v]) => v !== '');
   if (users.length) {
     s += `<Section N='User'>` + users.map(([k, v]) => `<Row N='${k}'>${cell('Value', v, undefined, 'STR')}${cell('Prompt', '')}</Row>`).join('') + '</Section>';
   }
-  if (n.props.length) {
-    s += `<Section N='Property'>` + n.props.map((p, i) => `<Row N='Row_${i + 1}'>` + cell('Value', p.value, undefined, 'STR') + cell('Prompt', '') + cell('Label', p.name) +
-      cell('Format', '') + cell('SortKey', '') + cell('Type', '0') + cell('Invisible', '0') + cell('Verify', '0') + cell('DataLinked', '0') + cell('LangID', 'ko-KR') +
-      cell('Calendar', '0') + '</Row>').join('') + '</Section>';
-  }
+  s += propSection(n.props);
   if (n.link) {
     s += `<Section N='Hyperlink'><Row N='Row_1'>` + cell('Description', n.link.description) + cell('Address', n.link.address) + cell('SubAddress', n.link.sub) +
       cell('ExtraInfo', '') + cell('Frame', '') + cell('NewWindow', '0') + cell('Default', '0') + cell('Invisible', '0') + cell('SortKey', '') + '</Row></Section>';
@@ -457,6 +461,7 @@ function pageEntry(p: VPage, i: number): string {
     `<PageSheet LineStyle='0' FillStyle='0' TextStyle='0'>` + pageCells(p.w, p.h, '3') + cell('PrintPageOrientation', p.landscape ? '2' : '1') + cell('LineJumpCode', '0');
   const users = Object.entries(p.user);
   if (users.length) s += `<Section N='User'>` + users.map(([k, v]) => `<Row N='${k}'>${cell('Value', v, undefined, 'STR')}${cell('Prompt', '')}</Row>`).join('') + '</Section>';
+  s += propSection(p.props);
   if (p.layers.length) {
     s += `<Section N='Layer'>` + p.layers.map((l, k) => `<Row IX='${k}'>` + cell('Name', l.name) + cell('Color', '255') + cell('Status', '0') + cell('Visible', l.visible ? '1' : '0') +
       cell('Print', l.visible ? '1' : '0') + cell('Active', '0') + cell('Lock', l.locked ? '1' : '0') + cell('Snap', '1') + cell('Glue', '1') + cell('NameUniv', l.name) + cell('ColorTrans', '0') + '</Row>').join('') + '</Section>';

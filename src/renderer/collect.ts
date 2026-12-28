@@ -420,8 +420,9 @@ async function collectPage(ui: any, node: Element, name: string, pageNames: Map<
     if (named) user.ddLayerIds = JSON.stringify(layers.map((l) => String(l.id)));
     if (node.getAttribute('id')) user.ddPageId = node.getAttribute('id')!;
     const background = resolveColor(bg, '#ffffff');
+    const props = ([...(root.value?.attributes ?? [])] as Attr[]).filter((a) => a.name !== 'label').map((a) => ({ name: a.name, value: a.value }));
     return {
-      name, w, h, landscape, background: background && background.color !== '#ffffff' ? background.color : null, nodes: flat, user, guides,
+      name, w, h, landscape, background: background && background.color !== '#ffffff' ? background.color : null, nodes: flat, user, props, guides,
       layers: [...layerInfo, ...tags.map((t) => ({ name: t, visible: true, locked: false }))],
     };
   } finally {

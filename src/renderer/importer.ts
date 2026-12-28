@@ -77,12 +77,13 @@ const escHtml = (t: string): string => t.replace(/&/g, '&amp;').replace(/</g, '&
 
 /** 도형 데이터·링크·설명을 draw.io의 속성으로 옮긴다. */
 function applyMeta(cell: any, el: Element, user: Record<string, string>, label: string): void {
+  const own = user.ddStyle || user.ddLayers; // 다이달로스가 쓴 도형이나 쪽이면 빈 값도 살린다.
   const attrs: [string, string][] = [];
   const pr = section(el, 'Property');
   if (pr) for (const r of kids(pr, 'Row')) {
     const name = val(r, 'Label') || r.getAttribute('N') || '', v = val(r, 'Value') ?? '';
-    if (val(r, 'Invisible') === '1' && !user.ddStyle) continue;
-    if (name && (v !== '' || user.ddStyle)) attrs.push([name, v]);
+    if (val(r, 'Invisible') === '1' && !own) continue;
+    if (name && (v !== '' || own)) attrs.push([name, v]);
   }
   const hl = section(el, 'Hyperlink');
   const row = hl && kids(hl, 'Row')[0];
@@ -373,7 +374,9 @@ function install(codecClass: any): void {
         if (graph.getModel().contains(e.cell) && e.cell.parent !== parent) applyNested(graph, e); // 묶음 안 도형의 데이터
       }
       for (const e of st.edges) restoreEdge(graph, st, e);
-      const f = finishPage(graph, st, pageUser, layerRows(pageSheet(page)));
+      const sheet = pageSheet(page);
+      if (sheet && section(sheet, 'Property')) applyMeta(graph.getModel().getRoot(), sheet, pageUser, '');
+      const f = finishPage(graph, st, pageUser, layerRows(sheet));
       page.ddInfo = { user: pageUser, background: f.background };
       return r;
     } finally { cur = null; }

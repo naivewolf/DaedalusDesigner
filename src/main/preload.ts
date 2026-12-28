@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('daedalusHost', {
   openPath: (p: string) => ipcRenderer.invoke('open-path', p),
   save: (path: string, data: Uint8Array) => ipcRenderer.invoke('save', path, data),
   saveDialog: (name: string, kind: string) => ipcRenderer.invoke('save-dialog', name, kind),
+  saveFolder: (names: string[]) => ipcRenderer.invoke('save-folder', names),
   recent: () => ipcRenderer.invoke('recent'),
   initialFile: () => ipcRenderer.invoke('initial-file'),
   newWindow: () => ipcRenderer.invoke('new-window'),

@@ -3,7 +3,9 @@
   "productName": "DaedalusDesigner",
   "version": "0.2.0",
   "description": "다이달로스 - Visio(.vsdx) 형식으로 저장하는 IT 설계 편집기",
+  "homepage": "https://github.com/naivewolf/DaedalusDesigner",
   "main": "app/main.js",
+  "desktopName": "DaedalusDesigner.desktop",
   "private": true,
   "license": "Apache-2.0",
   "scripts": {
@@ -14,6 +16,7 @@
     "build:debug": "node scripts/build.mjs --debug",
     "test": "node test/run.mjs",
     "dist": "node scripts/dist.mjs",
+    "dist:linux": "node scripts/dist.mjs --linux",
     "docs": "node scripts/docs.mjs"
   },
   "devDependencies": {

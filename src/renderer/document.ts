@@ -5,8 +5,9 @@ import { writeVsdx } from '../vsdx/writer.ts';
 import { writePptx } from '../pptx/writer.ts';
 import { TEMPLATES } from '../it/templates.ts';
 import { withFont } from './font.ts';
-import { aboutDialog, ask, startDialog, tell } from './dialogs.ts';
-import { currentPng, currentSvg, fileXml, printPages } from './pages.ts';
+import { aboutDialog, ask, pagesDialog, startDialog, tell } from './dialogs.ts';
+import { designFile } from './design.ts';
+import { pngFile, svgFile, fileXml, printPages } from './pages.ts';
 
 const BLANK = '<mxfile><diagram id="page-1" name="페이지-1"><mxGraphModel grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1169" pageHeight="827"><root><mxCell id="0"/><mxCell id="1" parent="0"/></root></mxGraphModel></diagram></mxfile>';
 const UNTITLED = '제목 없음.vsdx';
@@ -173,18 +174,31 @@ export class Documents {
     } finally { this.busy = false; }
   }
 
-  async exportAs(kind: 'png' | 'svg' | 'pdf' | 'pptx'): Promise<void> {
+  async exportAs(kind: 'png' | 'svg' | 'pdf' | 'pptx' | 'md'): Promise<void> {
     const f = this.file; if (!f) return;
     try {
-      const page = this.ui.pages?.length > 1 && kind !== 'pdf' && kind !== 'pptx' ? '_' + String(this.ui.currentPage.getName()).replace(/[\\/:*?"<>|]/g, ' ') : '';
-      const to = await daedalusHost.saveDialog(f.getTitle().replace(/\.[^.]*$/, '') + page + '.' + kind, kind);
+      const many = this.ui.pages?.length > 1, whole = kind !== 'png' && kind !== 'svg';
+      const keep = many ? await pagesDialog(this.ui, whole ? 'all' : 'now', whole ? '' : '둘 이상 고르면 페이지마다 파일을 하나씩 만듭니다.') : undefined;
+      if (keep === null) return;
+      const clean = (s: string): string => s.replace(/[\\/:*?"<>|\x00-\x1f]/g, ' '), base = f.getTitle().replace(/\.[^.]*$/, '');
+      const pageName = (i: number): string => clean(String(this.ui.pages[i].getName())).slice(0, 80);
+      const image = async (i?: number): Promise<Uint8Array> => (kind === 'svg' ? new TextEncoder().encode(svgFile(this.ui, i)) : pngFile(this.ui, 2, i));
+      if (!whole && keep && keep.length > 1) {
+        const paths = await daedalusHost.saveFolder(keep.map((i) => `${clean(base)}_${i + 1}_${pageName(i)}.${kind}`)); // 번호가 있어 이름이 같은 페이지도 겹치지 않는다.
+        if (!paths) return;
+        for (const [n, i] of keep.entries()) await daedalusHost.save(paths[n]!, await image(i));
+        this.ui.editor.setStatus(`파일 ${paths.length}개를 만들었습니다`);
+        return;
+      }
+      const to = await daedalusHost.saveDialog(base + (!whole && keep ? '_' + pageName(keep[0]!) : '') + '.' + kind, kind);
       if (!to) return;
-      if (kind === 'pdf') await daedalusHost.print(printPages(this.ui), to.path);
+      if (kind === 'pdf') await daedalusHost.print(printPages(this.ui, keep), to.path);
+      else if (kind === 'md') await daedalusHost.save(to.path, new TextEncoder().encode(designFile(this.ui, base, keep)));
       else if (kind === 'pptx') {
-        const r = await toPptx(this.ui, fileXml(this.ui), to.name.replace(/\.pptx$/i, ''));
+        const r = await toPptx(this.ui, fileXml(this.ui, keep), to.name.replace(/\.pptx$/i, ''));
         await daedalusHost.save(to.path, r.data);
         if (r.warnings.length) await tell(this.ui, '파일을 만들었습니다. PowerPoint에서는 다르게 보일 수 있습니다', r.warnings);
-      } else await daedalusHost.save(to.path, kind === 'svg' ? new TextEncoder().encode(currentSvg(this.ui)) : await currentPng(this.ui, 2));
+      } else await daedalusHost.save(to.path, await image(keep?.[0]));
       this.ui.editor.setStatus(`${to.name} 파일을 만들었습니다`);
     } catch (e) { const m = message(e); await tell(this.ui, '내보내지 못했습니다', [/EBUSY|EPERM|EACCES/.test(m) ? '이 파일이 다른 프로그램에서 열려 있거나 쓰기가 막혀 있습니다. 파일을 닫고 다시 해 주세요.' : m]); }
   }

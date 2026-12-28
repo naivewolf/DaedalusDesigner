@@ -150,7 +150,7 @@ function createWindow(file: string | null): BrowserWindow {
 const KINDS: Record<string, { name: string; ext: string }> = {
   vsdx: { name: 'Visio 도면', ext: 'vsdx' }, drawio: { name: 'draw.io 도면', ext: 'drawio' },
   png: { name: 'PNG 그림', ext: 'png' }, svg: { name: 'SVG 그림', ext: 'svg' }, pdf: { name: 'PDF 문서', ext: 'pdf' },
-  pptx: { name: 'PowerPoint 문서', ext: 'pptx' },
+  pptx: { name: 'PowerPoint 문서', ext: 'pptx' }, md: { name: '설계 문서', ext: 'md' },
 };
 
 interface PrintPage { svg: string; width: number; height: number }
@@ -187,6 +187,21 @@ function setupIpc(): void {
     if (!filters.some((f) => p.toLowerCase().endsWith('.' + f.ext))) p += '.' + k.ext;
     st.allowed.add(path.resolve(p));
     return { path: p, name: path.basename(p) };
+  });
+  // 페이지마다 그림 파일을 하나씩 만들 때: 폴더를 고르고, 덮어쓸 파일이 있으면 묻는다.
+  ipcMain.handle('save-folder', async (e, names: unknown) => {
+    const { win, st } = stateOf(e);
+    if (!Array.isArray(names) || !names.length || !names.every((n) => typeof n === 'string' && /^[^\\/:*?"<>|\x00-\x1f]+\.(png|svg)$/.test(n))) throw new Error('파일 이름이 올바르지 않습니다.');
+    const r = await dialog.showOpenDialog(win, { title: `그림 ${names.length}개를 저장할 폴더`, buttonLabel: '여기에 저장', properties: ['openDirectory', 'createDirectory'],
+      defaultPath: st.path ? path.dirname(st.path) : app.getPath('documents') });
+    const dir = r.filePaths[0];
+    if (r.canceled || !dir) return null;
+    const old = names.filter((n) => fs.existsSync(path.join(dir, n)));
+    if (old.length && (await dialog.showMessageBox(win, { type: 'warning', buttons: ['덮어쓰기', '취소'], cancelId: 1, defaultId: 1, title: APP_NAME, noLink: true,
+      message: `이미 있는 파일 ${old.length}개를 덮어쓸까요?`, detail: old.slice(0, 10).join('\n') + (old.length > 10 ? '\n…' : '') })).response !== 0) return null;
+    const paths = names.map((n) => path.join(dir, n));
+    for (const p of paths) st.allowed.add(path.resolve(p));
+    return paths;
   });
   ipcMain.handle('save', async (e, p: unknown, data: unknown) => {
     const { st } = stateOf(e);

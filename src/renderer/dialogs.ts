@@ -34,6 +34,33 @@ export function ask<T>(ui: any, title: string, lines: string[], choices: Choice<
 }
 export const tell = (ui: any, title: string, lines: string[]): Promise<unknown> => ask(ui, title, lines, [{ label: '확인', value: true, main: true }]);
 
+/** 내보낼 쪽을 고르는 창. 고른 쪽 번호(0부터)를 돌려주고, 닫으면 null을 돌려준다. note는 창 아래에 적을 안내다. */
+export function pagesDialog(ui: any, first: 'all' | 'now', note = ''): Promise<number[] | null> {
+  return new Promise((resolve) => {
+    const names: string[] = ui.pages.map((p: any) => String(p.getName())), current: number = ui.pages.indexOf(ui.currentPage);
+    const box = el('form', FONT + 'display:flex;flex-direction:column;gap:8px;height:100%;box-sizing:border-box;');
+    const line = (type: string, text: string, checked: boolean): [HTMLLabelElement, HTMLInputElement] => {
+      const l = el('label', 'display:flex;align-items:center;gap:8px;overflow-wrap:anywhere;'), i = el('input', 'flex:none;');
+      i.type = type; i.checked = checked; if (type === 'radio') i.name = 'dd-range';
+      l.append(i, el('span', '', text)); return [l, i];
+    };
+    const [allRow, all] = line('radio', `전체 페이지 (${names.length}쪽)`, first === 'all'), [nowRow, now] = line('radio', `현재 페이지 (${names[current]})`, first === 'now'), [someRow, some] = line('radio', '페이지 지정', false);
+    const list = el('fieldset', 'flex:1;min-height:0;overflow:auto;margin:0;border:1px solid #c9d1da;border-radius:5px;padding:6px 10px;'); list.setAttribute('aria-label', '내보낼 페이지');
+    const checks = names.map((n, i) => { const [l, c] = line('checkbox', `${i + 1}. ${n}`, i === current); list.append(l); return c; });
+    const go = el('button', 'padding:0 16px;min-width:80px;', '다음…'), cancel = el('button', 'padding:0 16px;min-width:80px;', '취소'), bar = el('div', 'display:flex;justify-content:flex-end;gap:8px;');
+    go.className = 'geBtn gePrimaryBtn'; cancel.className = 'geBtn'; cancel.type = 'button'; bar.append(cancel, go);
+    const picked = (): number[] => names.map((_n, i) => i).filter((i) => all.checked || (now.checked ? i === current : checks[i]!.checked));
+    const update = (): void => { list.disabled = !some.checked; list.style.opacity = some.checked ? '' : '.5'; go.disabled = !picked().length; };
+    let done = false;
+    const finish = (v: number[] | null): void => { if (done) return; done = true; ui.hideDialog(); resolve(v); };
+    box.onchange = update; cancel.onclick = () => finish(null);
+    box.onsubmit = (e) => { e.preventDefault(); finish(picked()); };
+    box.append(el('div', 'font-weight:bold;font-size:16px;', '어느 페이지를 내보낼까요?'), allRow, nowRow, someRow, list); if (note) box.append(el('div', 'color:#5a6472;font-size:12px;', note)); box.append(bar); update();
+    ui.showDialog(box, 400, 380, true, true, () => { if (!done) { done = true; resolve(null); } });
+    (first === 'all' ? all : now).focus();
+  });
+}
+
 export type StartChoice = { kind: 'blank' } | { kind: 'template'; id: string } | { kind: 'open' } | { kind: 'recent'; path: string };
 
 /** 새 도면을 고르는 창: 빈 도면, 양식, 최근 파일 */

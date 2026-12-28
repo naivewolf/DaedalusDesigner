@@ -1,4 +1,4 @@
-# Windows용 설치 파일과 압축본을 만든다: npm run dist
+# Windows용 설치 파일과 압축본: npm run dist / 리눅스용 deb: npm run dist:linux
 appId: kr.daedalusdesigner.editor
 productName: 다이달로스
 executableName: DaedalusDesigner
@@ -12,10 +12,19 @@ asar: true
 beforeBuild: scripts/before-build.cjs
 publish: null
 fileAssociations:
-  - { ext: drawio, name: DaedalusDesigner.drawio, description: draw.io 도면, role: Editor }
+  - { ext: drawio, name: DaedalusDesigner.drawio, description: draw.io 도면, mimeType: application/vnd.jgraph.mxfile, role: Editor }
 win:
   target: [ { target: nsis, arch: x64 }, { target: zip, arch: x64 } ]
   icon: assets/icon.ico
+linux:
+  target: [ { target: deb, arch: x64 } ]
+  icon: assets/icon.png
+  category: Graphics
+deb:
+  artifactName: DaedalusDesigner-${version}-linux-x64.${ext}
+  maintainer: DaedalusDesigner <naivewolf@users.noreply.github.com>
+  # 기본 목록에 libgbm1과 libasound2를 더했다. 없으면 앱이 켜지지 않는다. 데비안 13부터는 이름이 libasound2t64다.
+  depends: [ libgtk-3-0, libnotify4, libnss3, libxss1, libxtst6, xdg-utils, libatspi2.0-0, libuuid1, libsecret-1-0, libgbm1, 'libasound2t64 | libasound2' ]
 nsis:
   artifactName: DaedalusDesigner-${version}-win-x64-setup.${ext}
   oneClick: false

@@ -13,7 +13,7 @@ import { installSequence } from './sequence.ts';
 import { installShare } from './share.ts';
 import { installStatus } from './status.ts';
 import { installPanel, installQuickSize } from './panel.ts';
-import { currentPng, currentSvg, printPages } from './pages.ts';
+import { pngFile, svgFile, printPages } from './pages.ts';
 
 const w = window as any;
 const load = (src: string): Promise<void> => new Promise((ok, no) => {
@@ -82,7 +82,7 @@ async function ready(ui: any): Promise<void> {
   if (ui.appIcon) { ui.appIcon.style.backgroundImage = 'url(icon.png)'; ui.appIcon.style.backgroundColor = 'transparent'; ui.appIcon.style.cursor = 'default'; ui.appIcon.style.pointerEvents = 'none'; }
   daedalusHost.onCloseRequest(() => { void doc.close(); });
   w.Daedalus = {
-    ui, doc, TEMPLATES, catalog: () => catalogXml(LIBRARY), printPages: () => printPages(ui), svg: () => currentSvg(ui), png: (s: number) => currentPng(ui, s),
+    ui, doc, TEMPLATES, catalog: () => catalogXml(LIBRARY), printPages: () => printPages(ui), svg: (i?: number) => svgFile(ui, i), png: (s: number, i?: number) => pngFile(ui, s, i),
     fromVsdx: (b: Uint8Array, n: string) => importVisio(ui, b, n), toVsdx: async (xml: string) => { const r = await toVsdx(ui, xml, 't'); return { b: r.data, w: r.warnings }; }, toPptx: async (xml: string) => (await toPptx(ui, xml, 't')).data,
   };
   w.ui = ui;

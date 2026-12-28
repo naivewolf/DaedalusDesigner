@@ -12,6 +12,7 @@
 - **글로 그리기**: Mermaid 문법으로 시퀀스, 순서도, 클래스, 상태, 아키텍처, 패킷, 요구사항, 블록, C4 다이어그램을 그립니다. 도면에서 글자를 고치면 원래 글도 함께 바뀝니다.
 - **속성 공유**: 묶어 둔 도형 하나의 색, 선, 글꼴을 바꾸면 다른 페이지의 도형까지 함께 바뀝니다.
 - **내보내기**: PNG, SVG, PDF, PowerPoint(.pptx). PowerPoint에서는 도형, 글자, 선을 고칠 수 있습니다.
+- **Claude Code에 설계 넘기기**: 구성 요소, 포함 관계, 연결, 속성, Mermaid 글을 설계 문서(.md)로 내보내 코딩을 맡깁니다.
 - **자동 저장과 복구**: 한 번 저장한 도면은 고친 뒤 자동으로 저장하고, 프로그램이 갑자기 꺼지면 다음에 켤 때 되살릴지 묻습니다.
 
 ## 다른 그리기 도구와 비교
@@ -70,7 +71,20 @@ PowerShell이 `npm`을 막으면 `npm.cmd`를 쓰세요.
 | `npm run typecheck` | 타입 검사 |
 | `npm test` | 전체 시험. 창이 여러 번 열리므로 끝날 때까지 PC를 만지지 마세요. |
 | `npm run dist` | `dist` 폴더에 설치 파일과 압축본 만들기 |
+| `npm run dist:linux` | `dist` 폴더에 리눅스용 `.deb` 만들기(리눅스나 WSL에서만) |
 | `npm run docs` | HTML 설명서로 PDF 만들기 |
+
+### 리눅스용 deb 만들기
+
+데비안 계열 리눅스(x64)나 WSL에서 만듭니다. `node_modules`에는 운영체제별 파일이 들어 있으니, Windows에서 쓰던 폴더를 그대로 쓰지 말고 리눅스 쪽에 소스를 새로 받으세요.
+
+```sh
+npm ci
+npm run dist:linux
+sudo apt install ./dist/DaedalusDesigner-0.2.0-linux-x64.deb
+```
+
+지울 때는 `sudo apt remove daedalusdesigner`를 실행합니다.
 
 ## 폴더
 

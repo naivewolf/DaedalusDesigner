@@ -116,5 +116,6 @@ export interface VPage {
   /** 직접 그은 안내선: 왼쪽(v) 또는 위쪽(h)에서 잰 거리 */
   guides: { dir: 'v' | 'h'; at: number }[];
   user: Record<string, string>;
+  props: Prop[];
 }
 export interface VDoc { title: string; creator: string; pages: VPage[] }

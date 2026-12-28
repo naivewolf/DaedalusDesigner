@@ -64,10 +64,11 @@ export function installMenus(ui: any, doc: Documents): void {
     });
   });
   put('ddExport', (menu, parent) => {
-    add(menu, parent, 'PNG 그림 (현재 페이지)…', () => doc.exportAs('png'));
-    add(menu, parent, 'SVG 그림 (현재 페이지)…', () => doc.exportAs('svg'));
-    add(menu, parent, 'PDF 문서 (모든 페이지)…', () => doc.exportAs('pdf'));
-    add(menu, parent, 'PowerPoint 문서 (모든 페이지)…', () => doc.exportAs('pptx'));
+    add(menu, parent, 'PNG 그림…', () => doc.exportAs('png'));
+    add(menu, parent, 'SVG 그림…', () => doc.exportAs('svg'));
+    add(menu, parent, 'PDF 문서…', () => doc.exportAs('pdf'));
+    add(menu, parent, 'PowerPoint 문서…', () => doc.exportAs('pptx'));
+    add(menu, parent, 'Claude Code용 설계 문서…', () => doc.exportAs('md'));
   });
   put('ddAutosave', (menu, parent) => {
     for (const [name, sec] of [['끄기', 0], ['5초', 5], ['30초', 30], ['1분', 60], ['5분', 300], ['10분', 600]] as const) {

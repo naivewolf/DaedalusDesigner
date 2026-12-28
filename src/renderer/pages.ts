@@ -1,10 +1,14 @@
 // 인쇄, PDF, 그림 파일로 내보내기
 import { PX } from './recorder.ts';
 
-/** 압축하지 않은 도면 전체 XML */
-export function fileXml(ui: any): string { return mxUtils.getXml(ui.getXmlFileData(true, false, true)); }
+/** 압축하지 않은 도면 XML. keep(0부터 세는 쪽 번호)을 주면 그 쪽만 남긴다. */
+export function fileXml(ui: any, keep?: number[]): string {
+  const file: Element = ui.getXmlFileData(true, false, true);
+  if (keep) [...file.getElementsByTagName('diagram')].forEach((d, i) => { if (!keep.includes(i)) d.remove(); });
+  return mxUtils.getXml(file);
+}
 
-function withPage<T>(ui: any, node: Element, fn: (graph: any, attr: (n: string, d: number) => number, bg: string | null) => T): T {
+export function withPage<T>(ui: any, node: Element, fn: (graph: any, attr: (n: string, d: number) => number, bg: string | null) => T): T {
   const own: Document = mxUtils.parseXml(mxUtils.getXml(node.getElementsByTagName('mxGraphModel')[0]));
   const root = own.documentElement;
   const g = Graph.createOffscreenGraph(ui.editor.graph.getStylesheet());
@@ -18,12 +22,12 @@ function withPage<T>(ui: any, node: Element, fn: (graph: any, attr: (n: string, 
   } finally { g.container.remove(); g.destroy?.(); }
 }
 
-const mxfileOf = (ui: any): Element[] => [...(mxUtils.parseXml(fileXml(ui)) as Document).getElementsByTagName('diagram')];
+export const mxfileOf = (ui: any, keep?: number[]): Element[] => [...(mxUtils.parseXml(fileXml(ui, keep)) as Document).getElementsByTagName('diagram')];
 
 /** 용지 한 장씩 자른 SVG. 용지를 넘어간 그림은 여러 장이 된다. */
-export function printPages(ui: any): PrintPage[] {
+export function printPages(ui: any, keep?: number[]): PrintPage[] {
   const out: PrintPage[] = [];
-  for (const d of mxfileOf(ui)) withPage(ui, d, (g, attr, bg) => {
+  for (const d of mxfileOf(ui, keep)) withPage(ui, d, (g, attr, bg) => {
     const w = attr('pageWidth', 827), h = attr('pageHeight', 1169);
     const add = (x: number, y: number, inner: SVGElement | null): void => {
       const ns = 'http://www.w3.org/2000/svg';
@@ -50,16 +54,26 @@ export function printPages(ui: any): PrintPage[] {
   return out;
 }
 
-export function currentSvg(ui: any): string {
-  const g = ui.editor.graph;
-  const svg = g.getSvg(g.background && g.background !== 'none' ? g.background : null, 1, 10, false, null, true, true, null, null, false, null, 'light') as SVGElement;
+/** 쪽 하나의 그림. index(0부터)를 주지 않으면 지금 보는 쪽이다. */
+function pageSvg(ui: any, index: number | undefined, blank: string | null): SVGElement {
+  const draw = (g: any, bg: string | null): SVGElement => g.getSvg(bg ?? blank, 1, 10, false, null, true, true, null, null, false, null, 'light', 'diagram'); // 'diagram': 배경 그림까지 넣어 크기를 잰다.
+  const live = ui.editor.graph;
+  if (index === undefined || ui.pages[index] === ui.currentPage) return draw(live, live.background && live.background !== 'none' ? live.background : null);
+  const node = mxfileOf(ui, [index])[0]!;
+  return withPage(ui, node, (g, _attr, bg) => {
+    const view = live.createViewState(node.getElementsByTagName('mxGraphModel')[0]);
+    g.backgroundImage = view.backgroundImage; g.shadowVisible = view.shadowVisible;
+    return draw(g, bg);
+  });
+}
+
+export function svgFile(ui: any, index?: number): string {
+  const svg = pageSvg(ui, index, null);
   return '<?xml version="1.0" encoding="UTF-8"?>\n' + mxUtils.getXml(svg);
 }
 
-/** 지금 보는 쪽을 PNG로 만든다. */
-export async function currentPng(ui: any, scale: number): Promise<Uint8Array> {
-  const g = ui.editor.graph;
-  const svg = g.getSvg(g.background && g.background !== 'none' ? g.background : '#ffffff', 1, 10, false, null, true, true, null, null, false, null, 'light') as SVGElement;
+export async function pngFile(ui: any, scale: number, index?: number): Promise<Uint8Array> {
+  const svg = pageSvg(ui, index, '#ffffff');
   await new Promise<void>((ok) => ui.editor.convertImages(svg, () => ok()));
   const w = parseFloat(svg.getAttribute('width')!), h = parseFloat(svg.getAttribute('height')!);
   const s = Math.min(scale, 16000 / Math.max(w, h), Math.sqrt(2e8 / (w * h)));
