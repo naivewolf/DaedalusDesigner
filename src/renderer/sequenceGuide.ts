@@ -8,12 +8,20 @@ export const GUIDE: [group: string, items: [title: string, about: string, code: 
   ['참여자(위아래 상자)', [
     ['순서 정하기', '먼저 적은 참여자가 왼쪽에 놓입니다. 적지 않으면 처음 나온 순서대로 놓입니다.', 'participant DB\nparticipant 서버\n서버->>DB: 조회'],
     ['짧게 쓰고 길게 보이기', 'as 뒤가 화면에 보이는 이름입니다. 아래 줄에서는 짧은 이름만 쓰면 됩니다.', 'participant A as 회원 관리 서버\nparticipant B as 회원 DB\nA->>B: 조회'],
+    ['이름 밑에 작은 설명', '이름 뒤에 한 칸 띄고 | 를 쓴 다음 설명을 적습니다. as로 보이는 이름을 정했으면 그 뒤에 씁니다. 설명에서 줄을 바꾸려면 \\n을 씁니다.', 'actor 고객 | 회원 가입한 사람\nparticipant A as 주문 서버 | 주문을 받아 저장\n고객->>A: 주문'],
     ['띄어쓰기가 있는 이름', '이름에 빈칸이 있으면 따옴표로 감쌉니다.', '"웹 서버"->>"회원 DB": 조회'],
     ['사람 모양', 'participant 대신 actor를 씁니다.', 'actor 고객\n고객->>서버: 주문'],
     ['DB 같은 다른 모양', 'type에 database(DB), queue(대기열), collections(여러 개), boundary(화면), control(처리), entity(자료) 가운데 하나를 씁니다.', 'participant 저장소@{ "type": "database" }\nparticipant 대기열@{ "type": "queue" }\n저장소->>대기열: 변경 알림'],
     ['참여자 묶기', 'box와 end 사이의 참여자를 색 바탕으로 묶습니다. 색은 빼도 됩니다.', 'box lightyellow 내부망\n  participant 서버\n  participant DB\nend\n서버->>DB: 조회'],
     ['중간에 생겼다 사라지기', 'create 바로 다음 줄에서 생기고, destroy 바로 다음 줄에서 사라집니다.', '사용자->>서버: 요청\ncreate participant 작업자\n서버->>작업자: 시작\ndestroy 작업자\n작업자-x서버: 끝'],
     ['링크 달기', '참여자에 웹 주소를 붙입니다. @ 앞이 링크 이름입니다.', 'participant 서버\nlink 서버: 운영 문서 @ https://example.com\n서버->>DB: 조회'],
+  ]],
+  ['글자 꾸미기(HTML 태그)', [
+    ['굵게, 기울임, 밑줄, 취소선', '<b>, <i>, <u>, <s>로 시작하고 </b>처럼 /를 넣은 태그로 닫습니다. 참여자의 이름과 설명, 메시지, 메모, 조건, 묶음 이름에 쓸 수 있습니다. List<String>처럼 다른 꺾쇠는 메시지와 조건에서 글자 그대로 보입니다.', 'participant A as <b>서버</b> | <i>주문을 받아 저장</i>\nparticipant B as <u>DB</u> | <s>예전 이름</s>\nA->>B: <b>주문</b> 조회'],
+    ['글자 색과 바탕색', '색은 red, blue 같은 영어 이름이나 #0070c0 같은 색 번호로 씁니다.', 'participant A as <font color="#0070c0">서버</font> | <font color="red">중요</font>\nparticipant B as <span style="background-color:yellow">DB</span>\nA->>B: 조회'],
+    ['글자 크기와 글꼴', 'font-size는 글자 크기, font-family는 글꼴입니다. 크기 숫자 뒤에는 px를 붙입니다.', 'participant A as <span style="font-size:15px">서버</span> | <span style="font-size:8px">작은 설명</span>\nparticipant B as <span style="font-family:Gulim">DB</span>\nA->>B: 조회'],
+    ['여러 가지를 한꺼번에', 'style 안에서 ; 로 이어 쓰거나 태그를 겹쳐 씁니다. 겹친 태그는 나중에 연 것부터 닫습니다.', 'participant A as <span style="font-size:15px;color:green;font-weight:bold">서버</span>\nparticipant B as <b><font color="red">DB</font></b>\nA->>B: 조회'],
+    ['위 첨자와 아래 첨자', '<sup>은 위, <sub>는 아래에 작게 씁니다.', 'participant A as CO<sub>2</sub> 센서\nparticipant B as 면적(m<sup>2</sup>)\nA->>B: 측정값'],
   ]],
   ['화살표', [
     ['기다리지 않는 호출', '-) 는 답을 기다리지 않는 비동기 호출입니다. 점선은 --) 입니다.', '서버-)알림: 메일 보내기\n알림--)서버: 접수'],

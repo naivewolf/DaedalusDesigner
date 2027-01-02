@@ -1,5 +1,5 @@
 // 글로 그리는 다이어그램의 종류와 줄 해석: 종류 알아내기, 모르는 줄 찾기, 도면에서 고친 글자가 들어갈 자리 찾기. 규칙은 draw.io에 든 변환기와 맞춘다.
-import { badLines as badSequence, HEADER, plain } from './sequenceText.ts';
+import { badLines as badSequence, breaks, HEADER, plain } from './sequenceText.ts';
 
 export type KindId = 'sequence' | 'flow' | 'class' | 'state' | 'arch' | 'packet' | 'req' | 'block' | 'c4';
 interface Kind {
@@ -134,7 +134,7 @@ export function badLines(text: string, id: KindId): number[] {
 
 /** 도형 하나에 여러 줄이 들어 있으면 고친 줄만 고르고, 변환기가 붙인 "ID: "나 [ ]는 뗀 것도 함께 준다. */
 function pieces(before: string, after: string): [string, string][] {
-  const a = plain(before).split('\n'), b = plain(after).split('\n'), out: [string, string][] = [];
+  const a = plain(before).split('\n'), b = plain(breaks(after)).split('\n'), out: [string, string][] = [];
   const at = a.length === b.length ? a.flatMap((l, i) => (l === b[i] ? [] : [i])) : [];
   if (at.length !== 1) return [[a.join('\n'), b.join('\n')]];
   const x = a[at[0]!]!, y = b[at[0]!]!; out.push([x, y]);
@@ -144,14 +144,15 @@ function pieces(before: string, after: string): [string, string][] {
   if (bx && by) out.push([bx[1]!, by[1]!]);
   return out;
 }
+const BR = '\\s*(?:<br\\s*/?>|\\\\n)\\s*'; // 글에서 줄을 바꾸는 두 가지 표시
 /** 글에서 고친 글자가 들어갈 만한 자리마다 바꾼 글. 어느 것이 맞는지는 다시 그려 보고 정한다. */
 export function* rewrites(text: string, before: string, after: string): Generator<string> {
   for (const [from, to] of pieces(before, after)) {
     if (!from || !to || to.includes('"')) continue;
-    const find = new RegExp(from.split('\n').map((l) => l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s*<br\\s*/?>\\s*'), 'g'), put = to.replace(/\n/g, '<br/>');
+    const find = new RegExp(from.split('\n').map((l) => l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join(BR), 'g');
     for (const m of text.matchAll(find)) {
-      const head = text.slice(0, m.index), tail = text.slice(m.index + m[0].length);
-      if (/[\w\u0080-\uffff]$/.test(head) || /^[\w\u0080-\uffff]/.test(tail)) continue;
+      const head = text.slice(0, m.index), tail = text.slice(m.index + m[0].length), put = to.replace(/\n/g, m[0].includes('\\n') ? '\\n' : '<br/>');
+      if (/(?<!\\n)(?<=[\w\u0080-\uffff])$/.test(head) || /^[\w\u0080-\uffff]/.test(tail)) continue;
       const quoted = /"\s*$/.test(head) ? [] : [`${head}"${put}"${tail}`];
       yield* /[()[\]{}<>|;]/.test(to) ? [...quoted, head + put + tail] : [head + put + tail, ...quoted]; // 괄호 같은 기호는 따옴표로 감싸야 읽힌다.
     }
@@ -209,9 +210,9 @@ export function* renames(text: string, id: KindId, before: string, after: string
 
 /** 글자가 없던 선에 쓰거나 있던 글자를 모두 지운 글 */
 export function* edgeTexts(text: string, id: KindId, before: string, after: string): Generator<string> {
-  const from = plain(before), to = plain(after).replace(/\n/g, '<br/>');
+  const from = plain(before), to = plain(breaks(after)).replace(/\n/g, '<br/>');
   if (!from === !to || to.includes('"')) return;
-  const old = `"?${from.split('\n').map(esc).join('\\s*<br\\s*/?>\\s*')}"?`, line = id === 'class' || id === 'state';
+  const old = `"?${from.split('\n').map(esc).join(BR)}"?`, line = id === 'class' || id === 'state';
   const find = to ? { flow: `(?:${LINK})(?!\\s*\\|)`, block: `(?:${LINK})(?!\\s*\\|)`, arch: '--', c4: '(?<=^\\s*(?:Bi)?Rel\\w*\\([^,()]+,[^,()]+)(?=\\))' }[id as string] ?? '(?<=\\S)[ \\t]*$'
     : line ? `\\s*:\\s*${old}\\s*$` : id === 'arch' ? `-\\s*\\[\\s*${old}\\s*\\]\\s*-` : id === 'c4' ? `"${esc(from.replace(/^\d+:\s*/, ''))}"` : `\\|\\s*${old}\\s*\\||(?:--|==|-\\.)\\s*${old}\\s*(?=[-=.])`;
   for (const m of text.matchAll(new RegExp(find, 'gm'))) {

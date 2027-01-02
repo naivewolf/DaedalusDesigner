@@ -1,5 +1,6 @@
 // 변환기가 그린 도형(시퀀스 제외)을 정한 글꼴, 글자 크기, 선 두께에 맞추고, 가려서 못 읽는 자리를 고친다.
 import { fontPrefs } from './font.ts';
+import { plain } from './sequenceText.ts';
 import { kind, type KindId } from './textKinds.ts';
 
 const r2 = (v: number): number => Math.round(v * 100) / 100;
@@ -13,7 +14,7 @@ const SIZES = /(^|;)(fontSize|strokeWidth|startSize|endSize|footerSize|centerRad
 export function fit(xml: string, id: KindId): string {
   const { family, seq, line, wire } = fontPrefs(), K = seq / kind(id).base;
   const doc = mxUtils.parseXml(id === 'req' ? xml.replaceAll(PAD, '') : xml) as XMLDocument;
-  repair(doc, id);
+  repair(doc, id); stretch(doc, id);
   const cells = [...doc.querySelectorAll('mxCell[style]')];
   const parents = new Set(cells.map((c) => c.getAttribute('parent')));
   // 블록은 상자 사이가 8이라 화살촉이 상자를 덮는다. 판을 늘리고 상자는 제 크기로 두어 사이를 벌린다.
@@ -45,6 +46,45 @@ export function fit(xml: string, id: KindId): string {
     set(geo, 'width', num(geo, 'width') * kx - cut); set(geo, 'height', num(geo, 'height') * ky - cut);
   }
   return mxUtils.getXml(doc) as string;
+}
+
+/** 변환기는 칸과 묶음 이름의 자리를 한두 줄로 정해 둔다. 줄이 더 많으면 늘리고 아래의 것을 그만큼 내린다(크기를 바꾸기 전). */
+function stretch(doc: XMLDocument, id: KindId): void {
+  const cells = [...doc.querySelectorAll('mxCell[style]')], byId = new Map(cells.map((c) => [idOf(c), c])), LINE = kind(id).base * 1.2;
+  const styleOf = (c: Element): string => c.getAttribute('style')!, kids = (c: Element): Element[] => cells.filter((k) => k.getAttribute('parent') === idOf(c));
+  const rows = (c: Element): number => plain(boxOf(c).getAttribute('label') ?? boxOf(c).getAttribute('value') ?? '').split('\n').length;
+  const add = (n: Element, k: string, d: number): void => n.setAttribute(k, String(num(n, k) + d));
+  /** from보다 아래에 있는 도형과 선을 내린다. */
+  const drop = (c: Element, from: number, d: number): void => {
+    const g = geoOf(c);
+    for (const n of g.getAttribute('relative') === '1' ? g.querySelectorAll('mxPoint:not([as="offset"])') : [g]) if (num(n, 'y') >= from) add(n, 'y', d);
+  };
+  const grow = (c: Element, d: number): void => {
+    const g = geoOf(c), bottom = num(g, 'y') + num(g, 'height'), up = c.getAttribute('parent');
+    for (const k of cells) if (k !== c && k.getAttribute('parent') === up) drop(k, bottom, d);
+    add(g, 'height', d); const p = byId.get(up!); if (p) grow(p, d);
+  };
+  if (id === 'packet') { // 같은 줄의 칸은 함께 늘린다.
+    const bits = cells.filter((c) => boxOf(c).getAttribute('mermaidId')?.startsWith('n:bits:'));
+    for (const y of new Set(bits.map((c) => num(geoOf(c), 'y')).sort((a, b) => b - a))) {
+      const row = bits.filter((c) => num(geoOf(c), 'y') === y), h = num(geoOf(row[0]!), 'height'), d = Math.max(...row.map(rows)) * LINE + 3 - h;
+      if (d <= 0) continue;
+      for (const c of cells) drop(c, y + h, d);
+      for (const c of row) add(geoOf(c), 'height', d);
+    }
+    return;
+  }
+  for (const c of cells) {
+    const n = rows(c), style = styleOf(c); if (n < 2 || c.getAttribute('vertex') !== '1') continue;
+    if (/^text;.*overflow=hidden/.test(style)) { grow(c, (n - 1) * LINE); continue; }
+    const lane = /^swimlane;/.test(style), inner = kids(c).filter((k) => lane || k.getAttribute('edge') === '1' || boxOf(k).hasAttribute('mermaidId')), tops = inner.filter((k) => k.getAttribute('vertex') === '1').map((k) => num(geoOf(k), 'y'));
+    if (!tops.length || !(lane || /verticalAlign=top/.test(style))) continue;
+    const start = Number(/startSize=([\d.]+)/.exec(style)?.[1] ?? 0), d = n * LINE + (lane ? 8 - start : 14 - Math.min(...tops));
+    if (d <= 0) continue;
+    for (const k of inner) drop(k, -Infinity, d);
+    if (lane) for (const [e, k] of [[c, 'style'], [boxOf(c), 'mermaidBaseStyle']] as const) if (e.hasAttribute(k)) e.setAttribute(k, e.getAttribute(k)!.replace(/startSize=[\d.]+/, `startSize=${start + d}`));
+    grow(c, d);
+  }
 }
 
 /** 변환기가 잘못 놓거나 겹쳐 그리는 자리를 고친다(크기를 바꾸기 전). */

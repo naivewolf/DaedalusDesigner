@@ -1,19 +1,28 @@
 // 글(Mermaid 문법)로 쓴 시퀀스 다이어그램, 순서도, C4 같은 그림을 도형으로 바꾸는 패널. 해석과 배치는 draw.io에 든 변환기가 한다.
 import { el, thumb } from './dialogs.ts';
 import { fontPrefs } from './font.ts';
-import { plain, relabel, same, type Spot } from './sequenceText.ts';
+import { breaks, DESC, describe, looks, markup, plain, relabel, reword, tagged, same, type Spot } from './sequenceText.ts';
 import { examplesOf, GUIDES } from './textGuides.ts';
 import { badLines, edgeTexts, kind, kindOf, KINDS, renames, rewrites, withHead, withoutHead, type KindId } from './textKinds.ts';
 import { fillGroups, fit, keyOf, labels, padBoxes } from './textShapes.ts';
 
 // 변환기의 크기(글자 16, 상자 150×65, 간격 200)는 바꿀 수 없어 그린 뒤에 줄인다. 가로는 글자보다 더 줄인다.
 const scale = () => { const { family, seq, line, wire } = fontPrefs(); return { family, line, wire, FONT: seq / 16, KX: seq / 20, HEAD: seq * 30 / 11 }; };
+const SMALL = 0.8; // 참여자 설명의 글자 크기(이름의 몇 배)
 const r1 = (v: number): number => Math.round(v * 10) / 10;
 function compact(xml: string): string {
   const { family, line, wire, FONT, KX, HEAD } = scale();
   const doc = mxUtils.parseXml(xml) as XMLDocument;
   const num = (n: Element, k: string): number => Number(n.getAttribute(k) ?? 0);
   const set = (n: Element, k: string, v: number): void => { if (n.hasAttribute(k) || v) n.setAttribute(k, String(r1(v))); };
+  // 묶음 이름이 여러 줄이면 묶음을 위로 늘린 만큼 나머지를 내린다.
+  const boxes = [...doc.querySelectorAll('[mermaidId^="n:box:"]')]; let extra = 0;
+  for (const b of boxes) for (const k of ['label', 'mermaidBaseValue']) { const rows = (b.getAttribute(k) ?? '').split(/<br\s*\/?>/i); b.setAttribute(k, rows.join('\n')); extra = Math.max(extra, (rows.length - 1) * 16 * 1.2); }
+  if (extra) for (const cell of doc.querySelectorAll('mxCell[parent="1"]')) {
+    const geo = cell.querySelector('mxGeometry')!;
+    if (boxes.includes(cell.parentElement!)) set(geo, 'height', num(geo, 'height') + extra);
+    else for (const n of geo.getAttribute('relative') === '1' ? geo.querySelectorAll('mxPoint:not([as="offset"])') : [geo]) set(n, 'y', num(n, 'y') + extra);
+  }
   const slim = new Map<string, number>(); // 머리 상자를 낮춘 참여자와 위로 줄인 만큼
   // 묶음 이름은 위쪽 크기 조절 손잡이에 가리지 않게 내린다(spacingTop은 묶음만 쓴다).
   // 변환기의 메시지 선 두께가 1.5라, 그것이 정한 두께가 되게 맞춘다.
@@ -23,6 +32,12 @@ function compact(xml: string): string {
     const box = cell.parentElement!.localName === 'UserObject' ? cell.parentElement! : cell, style = cell.getAttribute('style')!, geo = cell.querySelector('mxGeometry')!;
     const lifeline = /shape=umlLifeline/.test(style), plainHead = lifeline && !/participant=/.test(style) && (box.getAttribute('label') ?? '').split('\n').length < 3;
     for (const [n, k] of [[cell, 'style'], [box, 'mermaidBaseStyle']] as const) if (n.hasAttribute(k)) n.setAttribute(k, small(n.getAttribute(k)!, plainHead ? HEAD : 0, cell.getAttribute('edge') === '1' ? wire : line));
+    // 메시지, 조건, 묶음 이름은 태그를 글자로 보이게 그리므로 꾸민 것만 바꾼다.
+    if (!/(^|;)html=1/.test(style) && tagged(box.getAttribute('label') ?? box.getAttribute('value') ?? '')) {
+      for (const k of ['label', 'value', 'mermaidBaseValue']) if (box.hasAttribute(k)) box.setAttribute(k, markup(box.getAttribute(k)!));
+      for (const [n, k] of [[cell, 'style'], [box, 'mermaidBaseStyle']] as const) if (n.hasAttribute(k)) n.setAttribute(k, n.getAttribute(k)!.replace(/;?$/, ';html=1;'));
+    }
+    for (const k of ['label', 'mermaidBaseValue']) { const [name, about] = (box.getAttribute(k) ?? '').split(DESC); if (about) box.setAttribute(k, `${name}<font style="font-size: ${Math.round(16 * FONT * SMALL)}px;">${about}</font>`); }
     for (const p of geo.querySelectorAll('mxPoint')) { set(p, 'x', num(p, 'x') * KX); set(p, 'y', num(p, 'y') * FONT); }
     if (geo.getAttribute('relative') === '1') continue;
     const w = num(geo, 'width'), h = num(geo, 'height') * FONT, mark = /^ellipse|targetShapes=umlLifeline/.test(style); // 번호, 점, 활성 막대는 가운데를 두고 글자만큼만 줄인다.
@@ -38,10 +53,17 @@ function compact(xml: string): string {
 function convert(text: string, bad: number[], id: KindId): string | null {
   const measure = mxUtils.getSizeForString, { family, FONT, KX } = scale(), sequence = id === 'sequence';
   // 가로를 더 줄여도 긴 글이 넘치지 않게, 변환기에는 글자 폭을 그만큼 넓게 알려 준다.
-  mxUtils.getSizeForString = (t: string, size: number, _font: string, ...rest: unknown[]) => { const b = measure.call(mxUtils, t, size, family, ...rest); if (b.width > 0) b.width = sequence ? b.width * FONT / KX + 12 : b.width * 1.05 + 4; return b; };
+  mxUtils.getSizeForString = (t: string, size: number, _font: string, ...rest: unknown[]) => {
+    // 변환기는 <b> 같은 태그도 글자로 재므로 꾸민 모습으로 잰다. 적은 글자 크기는 줄이지 않는 것이라 미리 키운다.
+    if (sequence) t = String(t).replace(/&lt;(\/?(?:b|i|u|s|em|strong|sub|sup|font|span)(?:\s(?:(?!&[lg]t;).)*)?)&gt;/gi, (_m, tag) => `<${tag.replace(/&quot;/g, '"').replace(/(font-size:\s*)([\d.]+)px/gi, (_x: string, k: string, v: string) => `${k}${Number(v) / FONT}px`)}>`);
+    const [name, about] = String(t).split(DESC), b = measure.call(mxUtils, name, size, family, ...rest);
+    if (about) { const d = measure.call(mxUtils, about, size * SMALL, family, ...rest); b.width = Math.max(b.width, d.width); b.height += d.height; }
+    if (b.width > 0) b.width = sequence ? b.width * FONT / KX + 12 : b.width * 1.05 + 4;
+    return b;
+  };
   try {
-    const clean = withHead(text.split('\n').map((l, i) => (bad.includes(i + 1) ? '' : l)).join('\n'), id);
-    const xml = mxMermaidToDrawio.parseText(id === 'arch' ? fillGroups(clean) : id === 'req' ? padBoxes(clean) : clean, null) as string | null;
+    const clean = breaks(withHead(text.split('\n').map((l, i) => (bad.includes(i + 1) ? '' : l)).join('\n'), id));
+    const xml = mxMermaidToDrawio.parseText(sequence ? describe(clean) : id === 'arch' ? fillGroups(clean) : id === 'req' ? padBoxes(clean) : clean, null)?.replace(/&amp;lt;br\s*\/?&amp;gt;|&amp;#xa;/g, '&lt;br&gt;') as string | undefined; // 아키텍처, 패킷, C4는 <br/>을 글자로 적는다.
     return xml && /\svertex="1"/.test(xml) ? (sequence ? compact(xml) : fit(xml, id)) : null;
   } finally { mxUtils.getSizeForString = measure; }
 }
@@ -107,7 +129,16 @@ export function installSequence(ui: any): void {
       undo.trim(); last.changes.push(...e.changes); undo.fireEvent(new mxEventObject(mxEvent.ADD, 'edit', last));
     };
     try {
-      if (target) ui.replaceLockedGroupChildren(target, xml, src, null);
+      if (target) {
+        // 도형에서 글자를 꾸몄으면 그 모습을 지키느라 새 글이 들어가지 않는다. 글이 바뀐 것은 꾸밈을 둔 채 글만 바꾼다.
+        const attr = (c: any, k: string): string => String(graph.getAttributeForCell(c, k) ?? ''), styled = new Map<string, string>();
+        for (const c of model.getDescendants(target)) { const key = attr(c, 'mermaidId'), label = attr(c, 'label'), base = attr(c, 'mermaidBaseValue'); if (key && label !== base && same(label, base)) styled.set(key, label); }
+        model.beginUpdate();
+        try {
+          ui.replaceLockedGroupChildren(target, xml, src, null);
+          for (const c of model.getDescendants(target)) { const old = styled.get(attr(c, 'mermaidId')), base = attr(c, 'mermaidBaseValue'); if (old && !same(old, base)) graph.setAttributeForCell(c, 'label', reword(old, plain(base), /\n<font style="font-size: (\d+px);">/.exec(base)?.[1])); }
+        } finally { model.endUpdate(); }
+      }
       else {
         const p = graph.getFreeInsertPoint();
         target = ui.importXml(mxMermaidToDrawio.wrapGroup(xml, src, null), p.x, p.y, true).find((c: any) => textOf(c) !== null) ?? null;
@@ -154,7 +185,7 @@ export function installSequence(ui: any): void {
     document.execCommand('insertText', false, (v.slice(v.lastIndexOf('\n', at - 1) + 1, at).trim() ? '\n' : '') + code);
   };
   const fillHelp = (): void => {
-    help.append(el('p', '', '예문을 골라 넣기를 누르면 위 글의 커서가 있는 줄 다음에 들어갑니다. 이름과 내용만 바꿔 쓰세요.'));
+    help.append(el('p', '', '예문을 골라 넣기를 누르면 위 글의 커서가 있는 줄 다음에 들어갑니다. 이름과 내용만 바꿔 쓰세요. 글자 안에서 줄을 바꾸려면 \\n을 씁니다.'));
     for (const [group, items] of GUIDES[now]) {
       help.append(el('h4', '', group));
       for (const [title, about, code] of items) {
@@ -270,13 +301,13 @@ export function installSequence(ui: any): void {
     }
     const id = graph.getAttributeForCell(cell, 'mermaidId') as string | null;
     const inside = (s: string): string => plain(s).replace(/^\[([^]*)\]$/, '$1');
-    let spot: Spot | null = id ? { id } : null, from = plain(old), to = plain(label);
+    let spot: Spot | null = id ? { id } : null, from = plain(old), to = plain(breaks(label));
     if (!id && /^text;/.test(cell.style ?? '')) {
       const kind = cell.parent === group ? 'self' as const : 'section' as const;
       const twins = model.getDescendants(group).filter((c: any) => c === cell || (/^text;/.test(c.style ?? '') && !graph.getAttributeForCell(c, 'mermaidId') && (c.parent === group) === (kind === 'self') && same(String(graph.convertValueToString(c) ?? ''), old)));
       twins.sort((a: any, b: any) => model.getOrigin(a).y - model.getOrigin(b).y);
       spot = { kind, nth: twins.indexOf(cell) };
-      if (kind === 'section') { from = inside(old); to = inside(label); }
+      if (kind === 'section') { from = inside(old); to = inside(breaks(label)); }
     }
     const next = spot && relabel(text, spot, from, to);
     try {
@@ -285,7 +316,9 @@ export function installSequence(ui: any): void {
       const ids = (x: string): any[] => [...mxUtils.parseXml(x).querySelectorAll('[mermaidId]')];
       const found: string[] = !xml ? [] : (id && !id.startsWith('n:box:') ? ids(xml).filter((n) => n.getAttribute('mermaidId') === id) : [...mxUtils.parseXml(xml).querySelectorAll('[label],[value]')]).map((n: Element) => n.getAttribute('label') ?? n.getAttribute('value') ?? '');
       if (!xml || !found.some((l) => same(inside(l), to)) || ids(xml).length !== ids(convert(text, badLines(text, type), type) ?? '<x/>').length) { say(ONLY_SHAPE); return; }
-      if (id) graph.setAttributeForCell(cell, 'mermaidBaseValue', label); // 따로 고친 글자로 보고 남겨 두지 않게 한다.
+      // 꾸민 글자는 도형에 남기고, 아니면 글에서 새로 그린 것을 쓰게 한다.
+      const made = ids(xml).find((n) => n.getAttribute('mermaidId') === id)?.getAttribute('label') ?? '';
+      if (id && looks(label) === looks(made)) graph.setAttributeForCell(cell, 'mermaidBaseValue', label);
       ui.replaceLockedGroupChildren(group, xml, next, null);
     } catch (err) { console.error('sequence', err); say(ONLY_SHAPE); }
   });

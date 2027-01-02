@@ -1,7 +1,7 @@
 {
   "name": "daedalusdesigner",
   "productName": "DaedalusDesigner",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "다이달로스 - Visio(.vsdx) 형식으로 저장하는 IT 설계 편집기",
   "homepage": "https://github.com/naivewolf/DaedalusDesigner",
   "main": "app/main.js",

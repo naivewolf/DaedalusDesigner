@@ -1,4 +1,4 @@
-다이달로스(DaedalusDesigner) 0.9.0 - 포함된 오픈소스와 라이선스
+다이달로스(DaedalusDesigner) 0.9.1 - 포함된 오픈소스와 라이선스
 
 다이달로스의 자체 코드는 Apache License 2.0으로 제공합니다(drawio-LICENSE.txt와 같은 문서).
 

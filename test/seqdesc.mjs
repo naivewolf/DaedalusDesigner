@@ -1,0 +1,44 @@
+// 시퀀스 참여자의 이름 밑 작은 설명(이름 | 설명) 시험: node test/seqdesc.mjs [폴더]
+import { start } from './lib.mjs'; import fs from 'node:fs';
+let fail = 0; const ok = (n, c, x = '') => { console.log(c ? '통과' : '실패', n, x); if (!c) fail++; };
+const { app, page, log } = await start(); const out = process.argv[2]; if (out) fs.mkdirSync(out, { recursive: true });
+const wait = (ms) => page.waitForTimeout(ms), shot = (n) => out && page.screenshot({ path: `${out}/${n}.png` }); await wait(1200);
+const text = page.locator('.ddSeqText'), note = page.locator('.ddSeqNote'), type = async (t) => { await text.fill(t); await wait(450); };
+const said = 'actor U | 가입한 사람\nparticipant A as 주문<br/>서버 | 주문을 받아 저장\nparticipant "회원 DB" | 회원 정보\nparticipant D@{ "type": "database" } as 창고 | 재고<br/>수량\nparticipant "긴 이름" as L | 별칭 설명\nparticipant N as 가|나\nU->>A: 요청\nA->>"회원 DB": 조회\nA->>L: 전달';
+await page.evaluate(() => ui.actions.get('ddSequence').funct()); await wait(300); await type(said);
+const people = () => page.evaluate(() => { const g = ui.editor.graph; return Object.values(g.model.cells).filter((c) => /umlLifeline/.test(c.style ?? '')).map((c) => { const s = g.view.getState(c), d = [...s.text.node.querySelectorAll('div')].find((n) => !n.querySelector('div')), f = d.querySelector('font'); return { id: g.getAttributeForCell(c, 'mermaidId'), rows: d.innerText.trim().split(/\n+/).join('/'), small: f?.innerText.replace(/\n+/g, '/') ?? '', px: f && parseFloat(getComputedStyle(f).fontSize), fits: s.text.boundingBox.width <= s.width + 1 && s.text.boundingBox.height <= Number(s.style.size) * g.view.scale + 1 }; }); });
+let v, who = await people(); await shot('10-desc');
+ok('참여자마다 이름과 작은 설명', !(await note.innerText()) && JSON.stringify(who.map((w) => [w.id, w.rows, w.small])) === JSON.stringify([['n:U', 'U/가입한 사람', '가입한 사람'], ['n:A', '주문/서버/주문을 받아 저장', '주문을 받아 저장'], ['n:회원 DB', '회원 DB/회원 정보', '회원 정보'], ['n:D', '창고/재고/수량', '재고/수량'], ['n:L', '긴 이름/별칭 설명', '별칭 설명'], ['n:N', '가|나', '']]) && who.every((w) => w.fits && (!w.small || w.px < 11)), JSON.stringify(who));
+const relabel = async (id, from, to) => { await page.evaluate(([id, from, to]) => { const g = ui.editor.graph, c = Object.values(g.model.cells).find((k) => g.getAttributeForCell(k, 'mermaidId') === id); g.labelChanged(c, g.getLabel(c).replace(from, to)); }, [id, from, to]); await wait(300); return text.inputValue(); };
+v = await relabel('n:U', '가입한 사람', '손님'); ok('도면에서 설명만 고침', v === said.replace('가입한 사람', '손님'), v);
+v = await relabel('n:A', '주문', '배송'); ok('도면에서 이름만 고침', v.includes('participant A as 배송<br/>서버 | 주문을 받아 저장'), v);
+await page.evaluate(async () => { const v = await Daedalus.toVsdx(`<mxfile><diagram id="p" name="p">${mxUtils.getXml(ui.editor.getGraphXml())}</diagram></mxfile>`); Daedalus.doc.show(await Daedalus.fromVsdx(v.b, 'a.vsdx'), 'a.vsdx', null); }); await wait(600);
+who = await people(); ok('다시 열어도 작은 설명', who.length === 6 && who[0].small === '손님' && who[0].px < 11, JSON.stringify(who));
+// 이름과 설명을 따로 꾸민 것은 어느 쪽에서 글을 고쳐도 남고, 상자 폭은 태그를 빼고 잰다
+const faces = () => page.evaluate(() => { const g = ui.editor.graph; return Object.fromEntries(Object.values(g.model.cells).filter((c) => /umlLifeline/.test(c.style ?? '')).map((c) => { const s = g.view.getState(c), d = [...s.text.node.querySelectorAll('div')].find((n) => !n.querySelector('div')), w = document.createTreeWalker(d, 4), o = []; while (w.nextNode()) { const e = getComputedStyle(w.currentNode.parentElement), t = w.currentNode.data.trim(); if (t) o.push(`${t}:${e.fontSize}${e.fontWeight >= 600 ? 'b' : ''}${e.fontStyle === 'italic' ? 'i' : ''}`); } return [g.getAttributeForCell(c, 'mermaidId'), { o: o.join(' '), w: c.geometry.width, text: s.text.boundingBox.width / g.view.scale }]; })); });
+const fresh = async (t) => { await page.evaluate(() => { const g = ui.editor.graph; g.removeCells(g.getChildCells(g.getDefaultParent(), true, true)); }); await type(t); };
+const paint = (id, from, to) => page.evaluate(([id, from, to]) => { const g = ui.editor.graph, c = Object.values(g.model.cells).find((k) => g.getAttributeForCell(k, 'mermaidId') === id); g.labelChanged(c, g.getLabel(c).replace(from, to)); }, [id, from, to]);
+const S = 'participant A as 서버 | 설명\nparticipant B as 디비\nA->>B: 요청'; let f;
+await fresh(S); await paint('n:A', '서버', '<b style="font-size: 16px;">서버</b>'); await paint('n:A', '설명', '<i>설명</i>'); await wait(200);
+await type(S.replace('서버', '웹 서버').replace('설명', '긴 설명')); f = await faces(); ok('왼쪽 글에서 고쳐도 꾸밈이 남음', f['n:A'].o === '웹 서버:16pxb 긴 설명:9pxi', f['n:A'].o);
+v = await relabel('n:A', '웹 서버', '앱 서버'); f = await faces(); ok('도면에서 고쳐도 꾸밈이 남음', f['n:A'].o === '앱 서버:16pxb 긴 설명:9pxi' && v.includes('A as 앱 서버 | 긴 설명'), f['n:A'].o + v);
+await type(v.replace('앱', '새')); f = await faces(); ok('이어서 왼쪽에서 또 고침', f['n:A'].o === '새 서버:16pxb 긴 설명:9pxi', f['n:A'].o);
+await type(v.replace(' | 긴 설명', '')); f = await faces(); ok('꾸민 상자에서 설명을 지움', f['n:A'].o === '앱 서버:16pxb', f['n:A'].o);
+await type(v.replace('앱', '새')); f = await faces(); ok('꾸민 상자에 설명을 넣음', f['n:A'].o === '새 서버:16pxb 긴 설명:9px', f['n:A'].o);
+await page.evaluate(() => ui.editor.graph.container.focus()); await page.keyboard.press('Control+z'); await wait(400); ok('한 번에 되돌림', (await text.inputValue()) === v && (await faces())['n:A'].o === '앱 서버:16pxb 긴 설명:9pxi', await text.inputValue());
+await fresh('participant A as <b>서버</b> | <i>설명</i>\nparticipant B as <font color="red">디비</font> | <font color="blue">둘째</font>\nparticipant C as <b style="font-size:15px">큰것</b> | <span style="font-size:8px;color:green">작은것</span>\nparticipant D as <b style="font-size:20px">아주 크게 적은 긴 이름</b>\nparticipant E as 보통\nA->>B: <b>굵은</b> 말');
+f = await faces(); ok('태그를 써도 상자 폭은 보통과 같음', ['n:A', 'n:B', 'n:C'].every((k) => f[k].w === f['n:E'].w), JSON.stringify(f)); ok('크게 쓴 이름은 상자에 들어감', f['n:D'].w >= f['n:D'].text && f['n:D'].w < f['n:D'].text * 1.3, JSON.stringify(f['n:D']));
+v = await relabel('n:A', '서버', '서버2'); f = await faces(); ok('글에 쓴 태그도 남음', v.includes('A as <b>서버2</b> | <i>설명</i>') && f['n:A'].o === '서버2:11pxb 설명:9pxi', v + f['n:A'].o);
+// 메시지, 조건, 묶음 이름, 메모의 태그. 태그가 아닌 꺾쇠는 글자로 남는다
+const T = 'box <b>묶</b>음\nparticipant A\nend\nA->>B: <b>굵은</b> 말\\n<font color="red">둘째</font>\nB-->>A: List<String> a < b\nA->>B: <i>목록</i> List<String>\nA->>A: <b>자</b>기\nalt <i>조</i>건\nA->>B: x\nelse <b>다른</b> 때\nA->>B: y\nend\nNote over A: <u>메</u>모';
+const marks = () => page.evaluate(() => { const g = ui.editor.graph; return Object.values(g.model.cells).filter((c) => g.getLabel(c) && g.view.getState(c)?.text).map((c) => { const w = document.createTreeWalker(g.view.getState(c).text.node, 4), o = []; while (w.nextNode()) { const p = w.currentNode.parentElement, e = getComputedStyle(p), t = w.currentNode.data.trim(); if (t && !p.closest('switch>text')) o.push(t + (e.fontWeight >= 600 ? ':b' : '') + (e.fontStyle === 'italic' ? ':i' : '') + (p.closest('u') ? ':u' : '') + (e.color === 'rgb(255, 0, 0)' ? ':red' : '')); } return o.join('+'); }); });
+await fresh(T); let m = await marks(); await shot('11-tags');
+ok('메시지·조건·묶음·메모의 태그', !(await note.innerText()) && ['묶:b+음', '굵은:b+말+둘째:red', 'List<String> a < b', '목록:i+List<String>', '자:b+기', '[+조:i+건]', '[+다른:b+때]', '메:u+모'].every((x) => m.includes(x)), JSON.stringify(m));
+const rooms = await page.evaluate(() => { const g = ui.editor.graph; return Object.values(g.model.cells).filter((c) => c.edge && g.getLabel(c)).map((c) => { const s = g.view.getState(c), p = s.absolutePoints; return Math.round(Math.abs(p.at(-1).x - p[0].x) - s.text.boundingBox.width); }); }); ok('메시지가 화살표를 넘지 않음', rooms.every((r) => r > 0), JSON.stringify(rooms));
+for (const [from, to, has] of [['말', '글', 'A->>B: <b>굵은</b> 글\\n<font color="red">둘째</font>'], ['자', '저', 'A->>A: <b>저</b>기'], ['다른', '딴', 'else <b>딴</b> 때'], ['메', '네', 'Note over A: <u>네</u>모'], ['묶', '둘', 'box <b>둘</b>음'], ['String', 'Long', 'B-->>A: List<Long> a < b']]) {
+  await page.evaluate(([from, to]) => { const g = ui.editor.graph, c = Object.values(g.model.cells).find((k) => g.getLabel(k)?.includes(from)); g.labelChanged(c, g.getLabel(c).replace(from, to)); }, [from, to]); await wait(300);
+  v = await text.inputValue(); ok(`태그를 둔 채 도면에서 ${from} → ${to}`, v.includes(has), v + ' / ' + await note.innerText()); }
+m = await marks(); await page.evaluate(async () => { const v = await Daedalus.toVsdx(`<mxfile><diagram id="p" name="p">${mxUtils.getXml(ui.editor.getGraphXml())}</diagram></mxfile>`); Daedalus.doc.show(await Daedalus.fromVsdx(v.b, 'a.vsdx'), 'a.vsdx', null); }); await wait(600);
+const m2 = await marks(); ok('다시 열어도 꾸밈이 같음', JSON.stringify([...m].sort()) === JSON.stringify([...m2].sort()), JSON.stringify(m) + '\n' + JSON.stringify(m2));
+ok('화면 오류 없음', !log.some((x) => /PAGEERROR|Uncaught|^sequence/.test(x)), log.filter((x) => /ERROR|Uncaught|^sequence/.test(x)).join('|').slice(0, 500));
+console.log(fail ? `실패 ${fail}` : '모두 통과'); await app.close(); process.exit(fail ? 1 : 0);
