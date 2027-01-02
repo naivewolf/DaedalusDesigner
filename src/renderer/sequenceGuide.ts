@@ -3,6 +3,7 @@ export const GUIDE: [group: string, items: [title: string, about: string, code: 
   ['처음이라면', [
     ['한 줄이 화살표 하나', '“보내는 쪽 ->> 받는 쪽 : 내용” 순서로 씁니다. 이름을 쓰면 상자는 저절로 생깁니다.', '사용자->>서버: 로그인 요청'],
     ['대답은 점선으로', '줄표를 하나 더 써서 -->> 로 하면 점선이 됩니다. 위에 쓴 줄이 먼저 일어난 일입니다.', '사용자->>서버: 로그인 요청\n서버-->>사용자: 환영합니다'],
+    ['화살표 아래에 설명', '내용 뒤에 한 칸 띄고 | 를 쓴 다음 설명을 적으면 화살표 아래에 작은 글씨로 나옵니다. 도면에서 설명만 눌러 글꼴, 크기, 색을 바꾸거나, 아래 예문처럼 태그로 정합니다.', '웹->>DB: 계정 조회 | 아이디로 찾기\nDB-->>웹: 결과 | <span style="font-size:12px;color:red;font-family:Gulim">없으면 오류</span>'],
     ['혼자 하는 일', '양쪽에 같은 이름을 씁니다.', '서버->>서버: 비밀번호 확인'],
   ]],
   ['참여자(위아래 상자)', [
@@ -17,7 +18,7 @@ export const GUIDE: [group: string, items: [title: string, about: string, code: 
     ['링크 달기', '참여자에 웹 주소를 붙입니다. @ 앞이 링크 이름입니다.', 'participant 서버\nlink 서버: 운영 문서 @ https://example.com\n서버->>DB: 조회'],
   ]],
   ['글자 꾸미기(HTML 태그)', [
-    ['굵게, 기울임, 밑줄, 취소선', '<b>, <i>, <u>, <s>로 시작하고 </b>처럼 /를 넣은 태그로 닫습니다. 참여자의 이름과 설명, 메시지, 메모, 조건, 묶음 이름에 쓸 수 있습니다. List<String>처럼 다른 꺾쇠는 메시지와 조건에서 글자 그대로 보입니다.', 'participant A as <b>서버</b> | <i>주문을 받아 저장</i>\nparticipant B as <u>DB</u> | <s>예전 이름</s>\nA->>B: <b>주문</b> 조회'],
+    ['굵게, 기울임, 밑줄, 취소선', '<b>, <i>, <u>, <s>로 시작하고 </b>처럼 /를 넣은 태그로 닫습니다. 참여자와 메시지의 글과 설명, 메모, 조건, 묶음 이름에 쓸 수 있습니다. List<String>처럼 다른 꺾쇠는 메시지와 조건에서 글자 그대로 보입니다.', 'participant A as <b>서버</b> | <i>주문을 받아 저장</i>\nparticipant B as <u>DB</u> | <s>예전 이름</s>\nA->>B: <b>주문</b> 조회'],
     ['글자 색과 바탕색', '색은 red, blue 같은 영어 이름이나 #0070c0 같은 색 번호로 씁니다.', 'participant A as <font color="#0070c0">서버</font> | <font color="red">중요</font>\nparticipant B as <span style="background-color:yellow">DB</span>\nA->>B: 조회'],
     ['글자 크기와 글꼴', 'font-size는 글자 크기, font-family는 글꼴입니다. 크기 숫자 뒤에는 px를 붙입니다.', 'participant A as <span style="font-size:15px">서버</span> | <span style="font-size:8px">작은 설명</span>\nparticipant B as <span style="font-family:Gulim">DB</span>\nA->>B: 조회'],
     ['여러 가지를 한꺼번에', 'style 안에서 ; 로 이어 쓰거나 태그를 겹쳐 씁니다. 겹친 태그는 나중에 연 것부터 닫습니다.', 'participant A as <span style="font-size:15px;color:green;font-weight:bold">서버</span>\nparticipant B as <b><font color="red">DB</font></b>\nA->>B: 조회'],

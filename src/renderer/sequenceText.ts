@@ -18,7 +18,16 @@ export const breaks = (text: string): string => text.replace(/(?<!\[)\\n/g, '<br
 const bare = (name: string): string => name.replace(/^(["'])(.*)\1$/, '$2').replace(/(.)\(\)$/, '$1');
 /** 변환기는 설명을 모르므로 이름의 다음 줄로 넘기고, 그린 뒤에 찾아 작게 하도록 앞에 표시를 둔다. */
 export const DESC = '\ue000';
+/** 메시지 설명의 표시. 화살표 아래에 따로 놓으므로 참여자와 나눈다. */
+export const UNDER = '\ue001';
+/** 메시지 줄을 화살표까지(head)와 내용, 설명으로 나눈다. 메시지가 아니면 null */
+const message = (l: string): { head: string; from: string; to: string; text: string; about: string } | null => {
+  const m = MESSAGE.exec(l); if (!m || ACTOR.test(l) || NOTE.test(l) || SECTION.test(l)) return null;
+  const [, text, about] = /^(.*?)(?:(?:^|\s+)\|(?:\s+(.*))?)?$/.exec(l.slice(m[0].length).replace(/^:\s*/, ''))!;
+  return { head: m[0].trimEnd(), from: bare(m[1]!), to: bare(m[2]!), text: text!, about: about ?? '' };
+};
 export const describe = (text: string): string => text.split('\n').map((l) => {
+  const said = message(l.trim()); if (said?.about) return `${said.head}: ${said.text}<br/>${UNDER}${said.about}`;
   const a = ACTOR.exec(l.trim()); if (!a?.[5]) return l;
   const name = bare(a[2]!), more = `<br/>${DESC}${a[5]}`, quoted = /^["']/.test(a[2]!);
   // 따옴표로 쓰면 변환기가 앞을 보이는 이름, as 뒤를 부르는 이름으로 읽는다.
@@ -76,27 +85,24 @@ export function relabel(text: string, spot: Spot, old: string, value: string): s
   // 글에 쓴 <b> 같은 태그는 남긴다.
   const keep = (was: string, to: string): string => (to && tagged(was) ? reword(markup(breaks(was)), to) : to).replace(/\n|<br>/g, '<br/>');
   const put = (i: number, line: string): string => { const l = lines[i]!; lines[i] = l.slice(0, l.length - l.trimStart().length) + (l.includes('\\n') ? line.replace(/<br\/>/g, '\\n') : line); return lines.join('\n'); };
-  const message = (l: string): { head: string; from: string; to: string; text: string } | null => {
-    const m = MESSAGE.exec(l); if (!m || ACTOR.test(l) || NOTE.test(l) || SECTION.test(l)) return null;
-    return { head: m[0].trimEnd(), from: bare(m[1]!), to: bare(m[2]!), text: l.slice(m[0].length).replace(/^:\s*/, '') };
-  };
+  const say = (m: { head: string }, said: string, about: string): string => `${m.head}: ${said}${about && ` | ${about}`}`;
   const all = lines.map((l) => l.trim());
   if (!('id' in spot)) {
     let n = spot.nth;
     for (const [i, l] of all.entries()) {
       const s = SECTION.exec(l), m = message(l);
       if (spot.kind === 'section' && s && same(s[2] ?? '', old) && n-- === 0) return put(i, `${s[1]} ${keep(s[2] ?? '', value)}`);
-      if (spot.kind === 'self' && m && m.from === m.to && same(m.text, old) && n-- === 0) return put(i, `${m.head}: ${keep(m.text, value)}`);
+      if (spot.kind === 'self' && m && m.from === m.to && same(m.text, old) && n-- === 0) return put(i, say(m, keep(m.text, value), m.about));
     }
     return null;
   }
   const { id } = spot;
-  if (id.startsWith('e:')) {
+  if (/^[ed]:/.test(id)) { // d:는 화살표 아래 설명
     const count = new Map<string, number>();
     for (const [i, l] of all.entries()) {
       const m = message(l); if (!m) continue;
-      const key = `e:${m.from}->${m.to}`, k = count.get(key) ?? 0; count.set(key, k + 1);
-      if (`${key}#${k}` === id) return put(i, `${m.head}: ${keep(m.text, value)}`);
+      const key = `${m.from}->${m.to}`, k = count.get(key) ?? 0; count.set(key, k + 1);
+      if (`${key}#${k}` === id.slice(2)) return put(i, id[0] === 'd' ? say(m, m.text, keep(m.about, value)) : say(m, keep(m.text, value), m.about));
     }
     return null;
   }

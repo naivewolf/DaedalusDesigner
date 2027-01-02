@@ -40,5 +40,24 @@ for (const [from, to, has] of [['말', '글', 'A->>B: <b>굵은</b> 글\\n<font 
   v = await text.inputValue(); ok(`태그를 둔 채 도면에서 ${from} → ${to}`, v.includes(has), v + ' / ' + await note.innerText()); }
 m = await marks(); await page.evaluate(async () => { const v = await Daedalus.toVsdx(`<mxfile><diagram id="p" name="p">${mxUtils.getXml(ui.editor.getGraphXml())}</diagram></mxfile>`); Daedalus.doc.show(await Daedalus.fromVsdx(v.b, 'a.vsdx'), 'a.vsdx', null); }); await wait(600);
 const m2 = await marks(); ok('다시 열어도 꾸밈이 같음', JSON.stringify([...m].sort()) === JSON.stringify([...m2].sort()), JSON.stringify(m) + '\n' + JSON.stringify(m2));
+// 메시지 설명(내용 | 설명)은 화살표 아래에 따로 놓이고, 아래의 것과 겹치지 않는다
+const D = 'autonumber\nparticipant 웹\n웹->>+DB: 요청 | 첫 줄\\n둘째 줄\\n셋째 줄\n웹-->>DB: 계정조회 | 회원 찾기\nDB->>DB: 혼자 | 혼자 설명\nalt 조건\n웹->>DB: x|y\nDB-->>-웹: <b>굵게</b> | <span style="font-size:15px;color:red">크게</span>\nend\n웹->>DB: | 설명만';
+const subs = () => page.evaluate(() => { const g = ui.editor.graph, all = Object.values(g.model.cells), id = (c) => g.getAttributeForCell(c, 'mermaidId') ?? '', k = g.view.scale; return Object.fromEntries(all.filter((c) => id(c).startsWith('d:')).map((c) => { const s = g.view.getState(c), e = all.find((n) => id(n) === 'e:' + id(c).slice(2)), line = Math.max(...g.view.getState(e).absolutePoints.map((p) => p.y)), d = [...s.text.node.querySelectorAll('div')].find((n) => !n.querySelector('div')), w = document.createTreeWalker(s.text.node, 4); let f = s.style; while (w.nextNode()) if (w.currentNode.data.trim()) { f = getComputedStyle(w.currentNode.parentElement); break; }
+  const next = Math.min(...all.filter((n) => n.edge && g.view.getState(n).absolutePoints[0].y > line + 2).map((n) => { const t = g.view.getState(n); return t.text?.boundingBox?.y ?? t.absolutePoints[0].y; })); const b = s.text.boundingBox;
+  return [id(c).slice(2), { t: (d ? d.innerText : [...s.text.node.querySelectorAll('text')].map((n) => n.textContent).join('\n')).trim().replace(/\n+/g, '/'), px: parseFloat(f.fontSize), color: f.color, below: b.y >= line - 1 && b.y - line < 12 * k, clear: b.y + b.height <= next + 1 }]; })); });
+await fresh(D); let q = await subs(); await shot('12-under');
+ok('메시지 설명이 화살표 아래', !(await note.innerText()) && JSON.stringify(Object.entries(q).map(([k, x]) => [k, x.t])) === JSON.stringify([['웹->DB#0', '첫 줄/둘째 줄/셋째 줄'], ['웹->DB#1', '회원 찾기'], ['DB->DB#0', '혼자 설명'], ['DB->웹#0', '크게'], ['웹->DB#3', '설명만']]) && Object.values(q).every((x) => x.below && x.clear), JSON.stringify(q));
+ok('설명의 기본 크기와 태그', q['웹->DB#1'].px === 9 && q['DB->웹#0'].px === 15 && q['DB->웹#0'].color === 'rgb(255, 0, 0)', JSON.stringify(q));
+v = await relabel('d:웹->DB#1', '회원', '고객'); ok('도면에서 메시지 설명을 고침', v === D.replace('회원', '고객') && !(await note.innerText()), v);
+v = await relabel('e:웹->DB#1', '계정', '주문'); ok('도면에서 메시지를 고쳐도 설명은 그대로', v.includes('웹-->>DB: 주문조회 | 고객 찾기'), v);
+v = await relabel('d:DB->웹#0', '크게', '더 크게'); ok('태그를 쓴 설명을 도면에서 고침', v.includes('<b>굵게</b> | <span style="font-size:15px;color:red">더 크게</span>'), v);
+// 속성창처럼 도형 전체에 준 글꼴, 크기, 색은 왼쪽 글을 고쳐도 남는다
+await page.evaluate(() => { const g = ui.editor.graph, c = Object.values(g.model.cells).find((k) => g.getAttributeForCell(k, 'mermaidId') === 'd:웹->DB#1'); g.setCellStyles('fontSize', 14, [c]); g.setCellStyles('fontColor', '#0000ff', [c]); g.setCellStyles('fontFamily', 'Gulim', [c]); });
+const face = () => page.evaluate(() => { const g = ui.editor.graph, c = Object.values(g.model.cells).find((k) => g.getLabel(k).includes('찾기')), s = g.getCellStyle(c); return [g.getLabel(c), s.fontSize, s.fontColor, s.fontFamily].join(); });
+await type(v.replace('고객', '손님')); ok('속성창에서 바꾼 꾸밈이 남음', (await face()) === '손님 찾기,14,#0000ff,Gulim', await face());
+await page.evaluate(async () => { const v = await Daedalus.toVsdx(`<mxfile><diagram id="p" name="p">${mxUtils.getXml(ui.editor.getGraphXml())}</diagram></mxfile>`); Daedalus.doc.show(await Daedalus.fromVsdx(v.b, 'a.vsdx'), 'a.vsdx', null); }); await wait(600);
+q = await subs(); ok('다시 열어도 설명의 꾸밈과 자리', (await face()) === '손님 찾기,14,#0000ff,Gulim' && Object.keys(q).length === 5 && Object.values(q).every((x) => x.below), (await face()) + JSON.stringify(q));
+await page.evaluate(() => { const g = ui.editor.graph, c = Object.values(g.model.cells).find((k) => g.getLabel(k).includes('찾기')); g.setSelectionCell(c); }); await wait(200);
+v = await relabel('d:웹->DB#1', '손님 찾기', ''); q = await subs(); ok('도면에서 설명을 지움', v.includes('웹-->>DB: 주문조회\n') && Object.keys(q).length === 4, v + Object.keys(q) + await note.innerText());
 ok('화면 오류 없음', !log.some((x) => /PAGEERROR|Uncaught|^sequence/.test(x)), log.filter((x) => /ERROR|Uncaught|^sequence/.test(x)).join('|').slice(0, 500));
 console.log(fail ? `실패 ${fail}` : '모두 통과'); await app.close(); process.exit(fail ? 1 : 0);

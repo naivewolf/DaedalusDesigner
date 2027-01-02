@@ -81,7 +81,7 @@ PowerShell이 `npm`을 막으면 `npm.cmd`를 쓰세요.
 ```sh
 npm ci
 npm run dist:linux
-sudo apt install ./dist/DaedalusDesigner-0.9.1-linux-x64.deb
+sudo apt install ./dist/DaedalusDesigner-0.9.2-linux-x64.deb
 ```
 
 지울 때는 `sudo apt remove daedalusdesigner`를 실행합니다.
